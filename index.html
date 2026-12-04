@@ -770,6 +770,15 @@
 
         const $ = (id) => document.getElementById(id);
 
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         function showToast(msg, type = "info") {
             const box = $("toast-banner");
             const txt = $("toast-text");
@@ -1535,7 +1544,7 @@
             const box = $("chat-messages");
             const div = document.createElement("div");
             div.className = isSystem ? "text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/20 rounded-lg px-2.5 py-1.5" : "bg-[#1a201c] border border-white/10 rounded-lg px-2.5 py-1.5";
-            div.innerHTML = isSystem ? text : `<span class="font-black text-[#a3d165]">${sender}:</span> <span class="text-stone-200">${text}</span>`;
+            div.innerHTML = isSystem ? escapeHtml(text) : `<span class="font-black text-[#a3d165]">${escapeHtml(sender)}:</span> <span class="text-stone-200">${escapeHtml(text)}</span>`;
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
@@ -1700,7 +1709,7 @@
                 const medals = ["🥇", "🥈", "🥉"];
                 box.innerHTML = list.slice(0, 10).map((u, idx) => {
                     const rk = computeRankInfo(u.xp || 0);
-                    return `<div class="p-2.5 rounded-xl bg-[#121613] border border-white/10 flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="text-sm font-black w-5 text-center">${medals[idx] || `#${idx + 1}`}</span><div class="min-w-0"><div class="text-xs font-black text-white truncate">${u.name}</div><div class="text-[10px] text-amber-300 font-bold">المستوى ${rk.level} • ${rk.title}</div></div></div><div class="text-left shrink-0"><div class="font-mono text-xs font-black text-[#a3d165]">${Number(u.xp || 0)} XP</div><div class="text-[10px] text-stone-400">مرحلة ${u.bestStage || 1}/5</div></div></div>`;
+                    return `<div class="p-2.5 rounded-xl bg-[#121613] border border-white/10 flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="text-sm font-black w-5 text-center">${medals[idx] || `#${idx + 1}`}</span><div class="min-w-0"><div class="text-xs font-black text-white truncate">${escapeHtml(u.name)}</div><div class="text-[10px] text-amber-300 font-bold">المستوى ${Number(rk.level)} • ${escapeHtml(rk.title)}</div></div></div><div class="text-left shrink-0"><div class="font-mono text-xs font-black text-[#a3d165]">${Number(u.xp || 0)} XP</div><div class="text-[10px] text-stone-400">مرحلة ${Number(u.bestStage) || 1}/5</div></div></div>`;
                 }).join("");
             } catch (_) {
                 box.innerHTML = '<div class="text-xs text-stone-400 text-center py-4">تعذر تحديث القائمة حالياً.</div>';
@@ -1733,12 +1742,12 @@
             const lastSnap = state.moveSnapshots[state.reviewIndex];
             renderBoard(lastSnap.board, lastSnap.lastMove);
             updateReviewIndicator();
-            $("result-headline").textContent = `مراجعة ماتش: ${target.playerName} ضد ${target.opponentName || "خصم"}`;
+            $("result-headline").textContent = `مراجعة ماتش: ${escapeHtml(target.playerName)} ضد ${escapeHtml(target.opponentName || "خصم")}`;
             $("result-subtext").textContent = `النتيجة: ${target.outcome} (${target.finishKind || ""}) — استخدم أزرار السابق والتالي للتنقل بين النقلات.`;
             $("result-badge").textContent = target.outcome;
             $("match-result-card").classList.remove("hidden");
             $("history-modal").classList.add("hidden");
-            showToast(`🔍 تم فتح مراجعة الماتش (${target.playerName} ضد ${target.opponentName || "خصم"})`, "success");
+            showToast(`🔍 تم فتح مراجعة الماتش (${escapeHtml(target.playerName)} ضد ${escapeHtml(target.opponentName || "خصم")})`, "success");
         }
 
         function renderHistoryListByTab() {
@@ -1767,12 +1776,12 @@
                 return `
                     <div class="p-3 rounded-xl bg-[#121613] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <div class="font-black text-white">${m.playerName} <span class="text-stone-400 font-bold">ضد</span> ${m.opponentName || "خصم"}</div>
-                            <div class="text-[11px] text-stone-400">${m.modeLabel || "مباراة"} • ${m.movesCount || 0} نقلة • ${dt}</div>
+                            <div class="font-black text-white">${escapeHtml(m.playerName)} <span class="text-stone-400 font-bold">ضد</span> ${escapeHtml(m.opponentName || "خصم")}</div>
+                            <div class="text-[11px] text-stone-400">${escapeHtml(m.modeLabel || "مباراة")} • ${Number(m.movesCount) || 0} نقلة • ${escapeHtml(dt)}</div>
                         </div>
                         <div class="flex items-center gap-2">
-                            ${hasReplay ? `<button type="button" data-replay-id="${m.id}" class="replay-match-btn bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg transition">▶ مراجعة</button>` : ""}
-                            <span class="font-black px-2.5 py-1 rounded-lg border ${colorCls}">${m.outcome} (${m.finishKind || ""})</span>
+                            ${hasReplay ? `<button type="button" data-replay-id="${escapeHtml(m.id)}" class="replay-match-btn bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg transition">▶ مراجعة</button>` : ""}
+                            <span class="font-black px-2.5 py-1 rounded-lg border ${colorCls}">${escapeHtml(m.outcome)} (${escapeHtml(m.finishKind || "")})</span>
                         </div>
                     </div>
                 `;
