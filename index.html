@@ -1417,7 +1417,8 @@
             const compactSnapshots = (Array.isArray(state.moveSnapshots) ? state.moveSnapshots : [])
                 .slice(-120)
                 .filter(s => s && Array.isArray(s.board) && s.board.length === 8)
-                .map(s => ({
+                .map((s, idx) => ({
+                    stepIndex: idx,
                     board: cloneBoard(s.board),
                     turn: s.turn === "b" ? "b" : "w",
                     lastMove: (s.lastMove && s.lastMove.from && s.lastMove.to)
@@ -1773,8 +1774,15 @@
             }
 
             const rawSnapshots = Array.isArray(target.snapshots)
-                ? target.snapshots
+                ? target.snapshots.slice()
                 : (target.snapshots && typeof target.snapshots === "object" ? Object.values(target.snapshots) : []);
+
+            rawSnapshots.sort((a, b) => {
+                const aHasIdx = a && typeof a.stepIndex === "number";
+                const bHasIdx = b && typeof b.stepIndex === "number";
+                if (aHasIdx && bHasIdx) return a.stepIndex - b.stepIndex;
+                return 0;
+            });
 
             const validSnapshots = rawSnapshots
                 .filter(s => s && typeof s === "object" && s.board)
