@@ -826,8 +826,21 @@
             return b;
         }
 
+        function sanitizeBoardMatrix(b) {
+            if (!Array.isArray(b) || b.length !== 8) return null;
+            return b.map(row => {
+                if (!Array.isArray(row) || row.length !== 8) return Array(8).fill(null);
+                return row.map(cell => {
+                    if (!cell || typeof cell !== "object") return null;
+                    if (!cell.color || !cell.type) return null;
+                    return { color: String(cell.color), type: String(cell.type) };
+                });
+            });
+        }
+
         function cloneBoard(b) {
-            return b.map(row => row.map(cell => (cell ? { ...cell } : null)));
+            const safeBoard = sanitizeBoardMatrix(b) || createInitialBoard();
+            return safeBoard.map(row => row.map(cell => (cell ? { ...cell } : null)));
         }
 
         function inBounds(r, c) {
@@ -1373,24 +1386,33 @@
         async function saveMatchToPublicHistory(winner, reasonText, finishKind) {
             const playerWon = (state.mode === "online" && winner === state.myColor) || (state.mode !== "online" && winner === "w");
             const outcomeLabel = winner === "draw" ? "تعادل" : (playerWon ? "فوز" : "خسارة");
-            const modeLabel = state.mode === "ladder" ? `سلم (مرحلة ${state.stageIdx + 1})` : (state.mode === "online" ? "أونلاين" : (state.proAiActive ? "مجاني - كمبيوتر محترف" : "لعب مجاني"));
+            const modeLabel = state.mode === "ladder"
+                ? `سلم (مرحلة ${state.stageIdx + 1})`
+                : (state.mode === "online" ? "أونلاين" : (state.proAiActive ? "مجاني - كمبيوتر محترف" : "لعب مجاني"));
 
-            const compactSnapshots = state.moveSnapshots.slice(-120).map(s => ({
-                board: s.board,
-                turn: s.turn,
-                lastMove: s.lastMove
-            }));
+            const compactSnapshots = (Array.isArray(state.moveSnapshots) ? state.moveSnapshots : [])
+                .slice(-120)
+                .filter(s => s && Array.isArray(s.board) && s.board.length === 8)
+                .map(s => ({
+                    board: cloneBoard(s.board),
+                    turn: s.turn === "b" ? "b" : "w",
+                    lastMove: (s.lastMove && s.lastMove.from && s.lastMove.to)
+                        ? { from: { ...s.lastMove.from }, to: { ...s.lastMove.to } }
+                        : null
+                }));
+
+            const resolvedAccountKey = (state.accountKey || "").trim().toLowerCase() || ("guest_device_" + getDeviceFingerprint());
 
             const entry = {
                 id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-                accountKey: state.accountKey || "guest_device_" + getDeviceFingerprint(),
+                accountKey: resolvedAccountKey,
                 playerName: state.playerName,
                 opponentName: $("top-player-name").textContent || state.opponentName,
                 outcome: outcomeLabel,
                 finishKind: finishKind || "انتهاء",
                 reason: reasonText,
                 modeLabel,
-                movesCount: Math.max(0, state.moveSnapshots.length - 1),
+                movesCount: Math.max(0, compactSnapshots.length - 1),
                 snapshots: compactSnapshots,
                 createdAt: Date.now()
             };
@@ -1720,49 +1742,72 @@
         let cachedHistoryMatches = [];
 
         function replayArchivedMatch(matchId) {
-            const target = cachedHistoryMatches.find(item => item.id === matchId);
+            const target = cachedHistoryMatches.find(item => item && item.id === matchId);
             if (!target) {
                 showToast("تعذر العثور على بيانات هذا الماتش.", "error");
                 return;
             }
-            if (!Array.isArray(target.snapshots) || !target.snapshots.length) {
-                showToast("هذا الماتش القديم مسجل بالنتيجة فقط ولا يحتوي على نقلات محفوظة.", "info");
+
+            const rawSnapshots = Array.isArray(target.snapshots)
+                ? target.snapshots
+                : (target.snapshots && typeof target.snapshots === "object" ? Object.values(target.snapshots) : []);
+
+            const validSnapshots = rawSnapshots
+                .filter(s => s && typeof s === "object" && Array.isArray(s.board) && s.board.length === 8)
+                .map(s => ({
+                    board: cloneBoard(s.board),
+                    turn: s.turn === "b" ? "b" : "w",
+                    lastMove: (s.lastMove && s.lastMove.from && s.lastMove.to)
+                        ? {
+                            from: { r: Number(s.lastMove.from.r) || 0, c: Number(s.lastMove.from.c) || 0 },
+                            to: { r: Number(s.lastMove.to.r) || 0, c: Number(s.lastMove.to.c) || 0 }
+                        }
+                        : null
+                }));
+
+            if (!validSnapshots.length) {
+                showToast("هذا الماتش مسجل بالنتيجة فقط ولا يحتوي على نقلات مكتملة للمراجعة.", "info");
                 return;
             }
+
             stopTimer();
             stopMatchmaking();
             state.gameStarted = false;
             state.gameOver = true;
-            state.moveSnapshots = target.snapshots.map(s => ({
-                board: cloneBoard(s.board),
-                turn: s.turn || "w",
-                lastMove: s.lastMove || null
-            }));
-            state.reviewIndex = state.moveSnapshots.length - 1;
+            state.moveSnapshots = validSnapshots;
+            state.reviewIndex = validSnapshots.length - 1;
+
             const lastSnap = state.moveSnapshots[state.reviewIndex];
             renderBoard(lastSnap.board, lastSnap.lastMove);
             updateReviewIndicator();
-            $("result-headline").textContent = `مراجعة ماتش: ${escapeHtml(target.playerName)} ضد ${escapeHtml(target.opponentName || "خصم")}`;
-            $("result-subtext").textContent = `النتيجة: ${target.outcome} (${target.finishKind || ""}) — استخدم أزرار السابق والتالي للتنقل بين النقلات.`;
-            $("result-badge").textContent = target.outcome;
+
+            $("result-headline").textContent = `مراجعة ماتش: ${escapeHtml(target.playerName || "لاعب")} ضد ${escapeHtml(target.opponentName || "خصم")}`;
+            $("result-subtext").textContent = `النتيجة: ${escapeHtml(target.outcome || "")} (${escapeHtml(target.finishKind || "")}) — استخدم أزرار السابق والتالي للتنقل بين النقلات.`;
+            $("result-badge").textContent = target.outcome || "مراجعة";
             $("match-result-card").classList.remove("hidden");
             $("history-modal").classList.add("hidden");
-            showToast(`🔍 تم فتح مراجعة الماتش (${escapeHtml(target.playerName)} ضد ${escapeHtml(target.opponentName || "خصم")})`, "success");
+            showToast(`🔍 تم فتح مراجعة الماتش (${escapeHtml(target.playerName || "لاعب")} ضد ${escapeHtml(target.opponentName || "خصم")})`, "success");
         }
 
         function renderHistoryListByTab() {
             const box = $("match-history-list");
-            const myAcc = state.accountKey || "";
+            const myAcc = (state.accountKey || "").trim().toLowerCase();
             const myDev = "guest_device_" + getDeviceFingerprint();
+            const myName = (state.playerName || "").trim();
 
             const filtered = cachedHistoryMatches.filter(m => {
-                const isMine = (myAcc && m.accountKey === myAcc) || (m.accountKey === myDev) || (!m.accountKey && m.playerName === state.playerName);
+                if (!m || typeof m !== "object") return false;
+                const mAcc = (m.accountKey || "").trim().toLowerCase();
+                const isMine =
+                    (myAcc && mAcc && mAcc === myAcc) ||
+                    (!myAcc && m.accountKey === myDev) ||
+                    (!mAcc && myName && m.playerName === myName);
                 return activeHistoryTab === "mine" ? isMine : !isMine;
             });
 
             if (!filtered.length) {
                 box.innerHTML = activeHistoryTab === "mine"
-                    ? '<div class="text-xs text-stone-400 text-center py-6">لا توجد ماتشات مسجلة باسمك بعد — العب مباراة وستظهر هنا مع إمكانية مراجعتها!</div>'
+                    ? '<div class="text-xs text-stone-400 text-center py-6">لا توجد ماتشات مسجلة لحسابك بعد — العب مباراة وستظهر هنا مع إمكانية مراجعتها على أي جهاز!</div>'
                     : '<div class="text-xs text-stone-400 text-center py-6">لا توجد ماتشات لآخرين مسجلة في السجل العام حتى الآن.</div>';
                 return;
             }
@@ -1771,17 +1816,21 @@
                 const colorCls = m.outcome === "فوز"
                     ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
                     : (m.outcome === "تعادل" ? "bg-amber-500/20 text-amber-300 border-amber-400/30" : "bg-rose-500/20 text-rose-300 border-rose-400/30");
-                const dt = m.createdAt ? new Date(m.createdAt).toLocaleString("ar-EG") : "";
-                const hasReplay = Array.isArray(m.snapshots) && m.snapshots.length > 0;
+                const dt = m.createdAt ? new Date(Number(m.createdAt)).toLocaleString("ar-EG") : "";
+                const snapList = Array.isArray(m.snapshots)
+                    ? m.snapshots
+                    : (m.snapshots && typeof m.snapshots === "object" ? Object.values(m.snapshots) : []);
+                const hasReplay = snapList.some(s => s && Array.isArray(s.board) && s.board.length === 8);
+
                 return `
                     <div class="p-3 rounded-xl bg-[#121613] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <div class="font-black text-white">${escapeHtml(m.playerName)} <span class="text-stone-400 font-bold">ضد</span> ${escapeHtml(m.opponentName || "خصم")}</div>
+                            <div class="font-black text-white">${escapeHtml(m.playerName || "لاعب")} <span class="text-stone-400 font-bold">ضد</span> ${escapeHtml(m.opponentName || "خصم")}</div>
                             <div class="text-[11px] text-stone-400">${escapeHtml(m.modeLabel || "مباراة")} • ${Number(m.movesCount) || 0} نقلة • ${escapeHtml(dt)}</div>
                         </div>
                         <div class="flex items-center gap-2">
                             ${hasReplay ? `<button type="button" data-replay-id="${escapeHtml(m.id)}" class="replay-match-btn bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg transition">▶ مراجعة</button>` : ""}
-                            <span class="font-black px-2.5 py-1 rounded-lg border ${colorCls}">${escapeHtml(m.outcome)} (${escapeHtml(m.finishKind || "")})</span>
+                            <span class="font-black px-2.5 py-1 rounded-lg border ${colorCls}">${escapeHtml(m.outcome || "")} (${escapeHtml(m.finishKind || "")})</span>
                         </div>
                     </div>
                 `;
