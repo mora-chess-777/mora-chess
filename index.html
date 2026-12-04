@@ -451,16 +451,22 @@
                 </div>
             </div>
 
-            <div class="bg-[#1a201c]/95 border border-white/10 rounded-2xl p-4 shadow-xl space-y-3">
-                <h3 class="text-sm font-black text-white flex items-center gap-2">
-                    <i class="fa-solid fa-comments text-emerald-400"></i>
-                    <span>الشات المباشر</span>
-                </h3>
-                <div id="chat-messages" class="h-44 overflow-y-auto custom-scroll bg-[#121613] border border-white/10 rounded-xl p-2.5 space-y-2 text-xs">
-                    <div class="text-stone-400 text-[11px]">مرحباً بك في شات Mora Chess! استخدم الشات للتواصل أثناء مباريات الأونلاين.</div>
+            <div class="bg-[#1a201c]/95 border border-emerald-500/25 rounded-2xl p-4 shadow-xl space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-earth-americas text-emerald-400"></i>
+                        <span>الشات العام</span>
+                    </h3>
+                    <button id="refresh-global-chat-btn" type="button" class="text-[11px] text-emerald-300 hover:text-emerald-200 font-bold">
+                        <i class="fa-solid fa-arrows-rotate"></i> تحديث
+                    </button>
+                </div>
+                <p class="text-[11px] text-stone-400">شات عام جانبي للجميع — أي رسالة تكتبها تظهر لكل اللاعبين.</p>
+                <div id="chat-messages" class="h-48 overflow-y-auto custom-scroll bg-[#121613] border border-white/10 rounded-xl p-2.5 space-y-2 text-xs">
+                    <div class="text-stone-400 text-[11px]">جاري تحميل رسائل الشات العام...</div>
                 </div>
                 <form id="chat-form" class="flex gap-2">
-                    <input id="chat-input" type="text" placeholder="اكتب رسالتك هنا..." class="flex-1 bg-[#121613] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+                    <input id="chat-input" type="text" maxlength="240" placeholder="اكتب رسالتك للجميع..." class="flex-1 bg-[#121613] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
                     <button type="submit" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black px-3.5 py-2 rounded-xl transition">إرسال</button>
                 </form>
             </div>
@@ -1587,13 +1593,98 @@
             }
         }
 
-        function appendChatMessage(sender, text, isSystem = false) {
+        let renderedGlobalChatIds = new Set();
+
+        function appendChatMessage(sender, text, isSystem = false, msgId = null, createdAt = null) {
             const box = $("chat-messages");
+            if (!box) return;
+            if (msgId && renderedGlobalChatIds.has(msgId)) return;
+            if (msgId) renderedGlobalChatIds.add(msgId);
+
             const div = document.createElement("div");
-            div.className = isSystem ? "text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/20 rounded-lg px-2.5 py-1.5" : "bg-[#1a201c] border border-white/10 rounded-lg px-2.5 py-1.5";
-            div.innerHTML = isSystem ? escapeHtml(text) : `<span class="font-black text-[#a3d165]">${escapeHtml(sender)}:</span> <span class="text-stone-200">${escapeHtml(text)}</span>`;
+            if (isSystem) {
+                div.className = "text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/20 rounded-lg px-2.5 py-1.5";
+                div.textContent = text;
+            } else {
+                const timeStr = createdAt
+                    ? new Date(Number(createdAt)).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+                    : "";
+                div.className = "bg-[#1a201c] border border-white/10 rounded-lg px-2.5 py-1.5 space-y-0.5";
+                div.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-[#a3d165] text-[11px]">${escapeHtml(sender)}</span>
+                        ${timeStr ? `<span class="text-[10px] text-stone-500 font-mono">${escapeHtml(timeStr)}</span>` : ""}
+                    </div>
+                    <div class="text-stone-200 break-words leading-relaxed">${escapeHtml(text)}</div>
+                `;
+            }
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
+        }
+
+        async function loadGlobalChatMessages(isInitial = false) {
+            const box = $("chat-messages");
+            if (!box) return;
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL}/globalChat.json`);
+                if (!res.ok) throw new Error("CHAT_FETCH_FAILED");
+                const data = await res.json();
+                const items = data && typeof data === "object"
+                    ? Object.entries(data)
+                        .map(([id, val]) => ({ id, ...(val && typeof val === "object" ? val : {}) }))
+                        .filter(m => m && m.text && m.sender)
+                        .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
+                        .slice(-50)
+                    : [];
+
+                if (isInitial) {
+                    box.innerHTML = "";
+                    renderedGlobalChatIds.clear();
+                }
+
+                if (!items.length) {
+                    if (isInitial) {
+                        box.innerHTML = '<div class="text-stone-400 text-[11px]">مرحباً بك في الشات العام! ابدأ أول رسالة ليشوفها الجميع.</div>';
+                    }
+                    return;
+                }
+
+                if (box.textContent && box.textContent.includes("جاري تحميل رسائل الشات العام")) {
+                    box.innerHTML = "";
+                }
+
+                for (const m of items) {
+                    appendChatMessage(m.sender, m.text, false, m.id, m.createdAt);
+                }
+            } catch (_) {
+                if (isInitial) {
+                    box.innerHTML = '<div class="text-stone-400 text-[11px]">الشات العام جاهز — اكتب رسالتك ليراها الجميع.</div>';
+                }
+            }
+        }
+
+        async function sendGlobalChatMessage(text) {
+            const cleanText = String(text || "").trim().slice(0, 240);
+            if (!cleanText) return;
+            const senderName = (state.playerName || "زائر مورا").trim() || "زائر مورا";
+            const msgId = "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+            const payload = {
+                id: msgId,
+                sender: senderName,
+                accountKey: state.accountKey || ("guest_" + getDeviceFingerprint()),
+                text: cleanText,
+                createdAt: Date.now()
+            };
+
+            appendChatMessage(senderName, cleanText, false, msgId, payload.createdAt);
+
+            try {
+                await fetch(`${FIREBASE_DB_URL}/globalChat/${msgId}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+            } catch (_) {}
         }
 
         function bindPeerConnection(conn) {
@@ -2114,15 +2205,18 @@
                 showToast("📋 تم نسخ كود الغرفة!", "success");
             });
 
-            $("chat-form").addEventListener("submit", (e) => {
+            $("chat-form").addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const inp = $("chat-input");
                 const txt = inp.value.trim();
                 if (!txt) return;
-                appendChatMessage(state.playerName, txt, false);
-                if (state.conn && state.conn.open) state.conn.send({ type: "CHAT", sender: state.playerName, text: txt });
                 inp.value = "";
+                await sendGlobalChatMessage(txt);
             });
+
+            if ($("refresh-global-chat-btn")) {
+                $("refresh-global-chat-btn").addEventListener("click", () => loadGlobalChatMessages(false));
+            }
 
             $("open-auth-btn").addEventListener("click", () => $("auth-modal").classList.remove("hidden"));
             $("close-auth-modal").addEventListener("click", () => $("auth-modal").classList.add("hidden"));
@@ -2349,9 +2443,10 @@
                 } catch (_) {}
 
                 updateHeaderUI();
-                await refreshLeaderboard();
+                await Promise.all([refreshLeaderboard(), loadGlobalChatMessages(true)]);
                 setInterval(pollTelegramApprovals, 7000);
                 setInterval(refreshLeaderboard, 15000);
+                setInterval(() => loadGlobalChatMessages(false), 5000);
             } catch (err) {
                 console.error("Mora Chess init error:", err);
             }
