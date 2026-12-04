@@ -1165,11 +1165,14 @@
 
         function renderBoard(customBoard = null, customLastMove = null) {
             const boardEl = $("chess-board");
+            if (!boardEl) return;
             boardEl.innerHTML = "";
             const th = THEMES[state.themeKey] || THEMES.classic;
             boardEl.className = `chess-board-grid ${th.cls}`;
 
-            const activeBoard = customBoard || state.board;
+            const activeBoard = customBoard
+                ? (sanitizeBoardMatrix(customBoard) || createInitialBoard())
+                : (sanitizeBoardMatrix(state.board) || createInitialBoard());
             const activeLastMove = customLastMove !== undefined ? customLastMove : state.lastMove;
             const isReviewing = !!customBoard;
 
@@ -1188,13 +1191,21 @@
                     if (!isReviewing && state.selected && state.selected.r === r && state.selected.c === c) {
                         cell.classList.add("sq-selected");
                     }
-                    if (activeLastMove && ((activeLastMove.from.r === r && activeLastMove.from.c === c) || (activeLastMove.to.r === r && activeLastMove.to.c === c))) {
+                    if (activeLastMove && activeLastMove.from && activeLastMove.to &&
+                        ((activeLastMove.from.r === r && activeLastMove.from.c === c) ||
+                         (activeLastMove.to.r === r && activeLastMove.to.c === c))) {
                         cell.classList.add("sq-last-move");
                     }
+
                     const piece = activeBoard[r][c];
-                    if (piece && piece.type === "k") {
-                        if ((piece.color === "w" && inCheckWhite) || (piece.color === "b" && inCheckBlack)) cell.classList.add("sq-check");
+                    if (piece && typeof piece === "object" && piece.color && piece.type) {
+                        if (piece.type === "k") {
+                            if ((piece.color === "w" && inCheckWhite) || (piece.color === "b" && inCheckBlack)) {
+                                cell.classList.add("sq-check");
+                            }
+                        }
                     }
+
                     if (colIdx === 0) {
                         const rankSpan = document.createElement("span");
                         rankSpan.className = "coord-label coord-rank";
@@ -1209,7 +1220,13 @@
                         fileSpan.textContent = files[c];
                         cell.appendChild(fileSpan);
                     }
-                    if (piece) cell.insertAdjacentHTML("beforeend", getPieceSVG(piece.color, piece.type));
+
+                    if (piece && typeof piece === "object" && piece.color && piece.type) {
+                        const pieceWrapper = document.createElement("div");
+                        pieceWrapper.className = "w-full h-full flex items-center justify-center pointer-events-none";
+                        pieceWrapper.innerHTML = getPieceSVG(piece.color, piece.type);
+                        cell.appendChild(pieceWrapper);
+                    }
 
                     if (!isReviewing) {
                         const legalTarget = state.legalMoves.find(m => m.to.r === r && m.to.c === c);
@@ -1753,7 +1770,7 @@
                 : (target.snapshots && typeof target.snapshots === "object" ? Object.values(target.snapshots) : []);
 
             const validSnapshots = rawSnapshots
-                .filter(s => s && typeof s === "object" && Array.isArray(s.board) && s.board.length === 8)
+                .filter(s => s && typeof s === "object" && s.board)
                 .map(s => ({
                     board: cloneBoard(s.board),
                     turn: s.turn === "b" ? "b" : "w",
@@ -1778,7 +1795,7 @@
             state.reviewIndex = validSnapshots.length - 1;
 
             const lastSnap = state.moveSnapshots[state.reviewIndex];
-            renderBoard(lastSnap.board, lastSnap.lastMove);
+            renderBoard(cloneBoard(lastSnap.board), lastSnap.lastMove);
             updateReviewIndicator();
 
             $("result-headline").textContent = `مراجعة ماتش: ${escapeHtml(target.playerName || "لاعب")} ضد ${escapeHtml(target.opponentName || "خصم")}`;
