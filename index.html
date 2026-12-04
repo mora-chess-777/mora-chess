@@ -148,11 +148,18 @@
             pointer-events: none;
         }
         .piece-svg {
+            display: block;
             width: 82%;
             height: 82%;
+            max-width: 82%;
+            max-height: 82%;
             pointer-events: none;
             filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28));
             transition: transform 0.12s ease;
+        }
+        .chess-board-grid svg.piece-svg {
+            width: 82%;
+            height: 82%;
         }
         .square-cell:hover .piece-svg { transform: translateY(-1px) scale(1.03); }
         .coord-label {
@@ -1224,18 +1231,8 @@
                     if (piece && typeof piece === "object" && piece.color && piece.type) {
                         const pieceWrapper = document.createElement("div");
                         pieceWrapper.className = "w-full h-full flex items-center justify-center pointer-events-none select-none";
-                        const svgMarkup = getPieceSVG(piece.color, piece.type);
-                        if (svgMarkup) {
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(svgMarkup, "image/svg+xml");
-                            const svgEl = doc.documentElement;
-                            if (svgEl && svgEl.nodeName.toLowerCase() === "svg") {
-                                cell.appendChild(document.importNode(svgEl, true));
-                            } else {
-                                pieceWrapper.innerHTML = svgMarkup;
-                                cell.appendChild(pieceWrapper);
-                            }
-                        }
+                        pieceWrapper.innerHTML = getPieceSVG(piece.color, piece.type);
+                        cell.appendChild(pieceWrapper);
                     }
 
                     if (!isReviewing) {
