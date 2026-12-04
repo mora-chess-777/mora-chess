@@ -23,12 +23,13 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
-            apiKey: "AIzaSyMoraChessWebConfig2026",
+            apiKey: "AIzaSyCYNLbTObg-NbN1vqaGhO0Ad1hXRKtnBd4",
             authDomain: "mora-22516.firebaseapp.com",
             databaseURL: "https://mora-22516-default-rtdb.firebaseio.com",
             projectId: "mora-22516",
-            storageBucket: "mora-22516.appspot.com",
-            appId: "1:000000000000:web:morachess22516"
+            storageBucket: "mora-22516.firebasestorage.app",
+            messagingSenderId: "919745065115",
+            appId: "1:919745065115:web:8ad5fcb58d41920966d63e"
         };
 
         let authInstance = null;
@@ -44,7 +45,7 @@
                 if (!authInstance) throw new Error("AUTH_UNAVAILABLE");
                 const cred = await createUserWithEmailAndPassword(authInstance, email, password);
                 if (cred.user) {
-                    try { await sendEmailVerification(cred.user); } catch (_) {}
+                    await sendEmailVerification(cred.user);
                 }
                 return { uid: cred.user.uid, email: cred.user.email, emailVerified: !!cred.user.emailVerified };
             },
@@ -606,7 +607,7 @@
 
         /* ==================== الثوابت والإعدادات ==================== */
         const FIREBASE_DB_URL = "https://mora-22516-default-rtdb.firebaseio.com";
-        const TELEGRAM_BOT_TOKEN = "9241909463:AAGt1p_oE5Q5T5t6G_Z-lH8z3q8vQ5W2X1Y";
+        const TELEGRAM_BOT_TOKEN = "9241909463:AAFAVNw4sv_TvyucyGOEe3GIgDVSsW9z5F4";
         const TELEGRAM_ADMIN_ID = "6863689772";
         const WALLET_NUMBER = "01017918392";
 
@@ -1958,8 +1959,9 @@
                     setAuthAlert("📩 تم إنشاء الحساب وإرسال رابط التفعيل لبريدك! افتح بريدك واضغط الرابط ثم اضغط «تحقق من التفعيل الآن».", false);
                     await syncProfileToFirebase(0, 0);
                 } catch (err) {
+                    console.error("MoraEmailAuth register error:", err);
                     $("email-verify-actions").classList.remove("hidden");
-                    setAuthAlert("⚠️ تأكد من تفعيل Email/Password في Firebase أو سجل الدخول إذا كان الحساب مسجلاً مسبقاً.");
+                    setAuthAlert(`⚠️ تعذر إرسال التفعيل: ${err && err.message ? err.message : "تأكد من تفعيل Email/Password في Firebase أو سجل الدخول إذا كان الحساب مسجلاً مسبقاً."}`);
                 }
             });
 
@@ -2021,8 +2023,9 @@
                 try {
                     if (window.MoraEmailAuth) await window.MoraEmailAuth.resend();
                     setAuthAlert("📩 تم إعادة إرسال رابط التفعيل لبريدك الإلكتروني.", false);
-                } catch (_) {
-                    setAuthAlert("⚠️ سجل الدخول بالبريد وكلمة المرور أولاً لإعادة الإرسال.");
+                } catch (err) {
+                    console.error("MoraEmailAuth resend error:", err);
+                    setAuthAlert(`⚠️ ${err && err.message === "NO_ACTIVE_USER" ? "سجل الدخول بالبريد وكلمة المرور أولاً لإعادة الإرسال." : (err && err.message ? err.message : "تعذر إعادة إرسال الرابط.")}`);
                 }
             });
 
