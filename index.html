@@ -475,6 +475,15 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
+            <div class="grid grid-cols-2 gap-2 bg-[#121613] p-1.5 rounded-2xl border border-white/10">
+                <button id="tab-my-history" type="button" class="py-2 rounded-xl text-xs font-black bg-[#769656] text-white transition">
+                    <i class="fa-solid fa-user-check ml-1"></i> ماتشاتي ومراجعتها
+                </button>
+                <button id="tab-all-history" type="button" class="py-2 rounded-xl text-xs font-black text-stone-300 hover:text-white transition">
+                    <i class="fa-solid fa-users ml-1"></i> ماتشات الآخرين
+                </button>
+            </div>
+
             <div id="match-history-list" class="space-y-2.5 max-h-96 overflow-y-auto custom-scroll pr-1">
                 <div class="text-xs text-stone-400 text-center py-6">جاري تحميل سجل المباريات...</div>
             </div>
@@ -1333,13 +1342,39 @@
             updateReviewIndicator();
         }
 
+        function saveLocalMatchBackup(entry) {
+            try {
+                const raw = localStorage.getItem("mora_chess_local_matches_v1");
+                const arr = raw ? JSON.parse(raw) : [];
+                arr.unshift(entry);
+                localStorage.setItem("mora_chess_local_matches_v1", JSON.stringify(arr.slice(0, 30)));
+            } catch (_) {}
+        }
+
+        function getLocalMatchBackup() {
+            try {
+                const raw = localStorage.getItem("mora_chess_local_matches_v1");
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
         async function saveMatchToPublicHistory(winner, reasonText, finishKind) {
             const playerWon = (state.mode === "online" && winner === state.myColor) || (state.mode !== "online" && winner === "w");
             const outcomeLabel = winner === "draw" ? "تعادل" : (playerWon ? "فوز" : "خسارة");
             const modeLabel = state.mode === "ladder" ? `سلم (مرحلة ${state.stageIdx + 1})` : (state.mode === "online" ? "أونلاين" : (state.proAiActive ? "مجاني - كمبيوتر محترف" : "لعب مجاني"));
 
+            const compactSnapshots = state.moveSnapshots.slice(-120).map(s => ({
+                board: s.board,
+                turn: s.turn,
+                lastMove: s.lastMove
+            }));
+
             const entry = {
                 id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                accountKey: state.accountKey || "guest_device_" + getDeviceFingerprint(),
                 playerName: state.playerName,
                 opponentName: $("top-player-name").textContent || state.opponentName,
                 outcome: outcomeLabel,
@@ -1347,8 +1382,11 @@
                 reason: reasonText,
                 modeLabel,
                 movesCount: Math.max(0, state.moveSnapshots.length - 1),
+                snapshots: compactSnapshots,
                 createdAt: Date.now()
             };
+
+            saveLocalMatchBackup(entry);
 
             try {
                 await fetch(`${FIREBASE_DB_URL}/matchHistory/${entry.id}.json`, {
@@ -1669,35 +1707,103 @@
             }
         }
 
+        let activeHistoryTab = "mine";
+        let cachedHistoryMatches = [];
+
+        function replayArchivedMatch(matchId) {
+            const target = cachedHistoryMatches.find(item => item.id === matchId);
+            if (!target) {
+                showToast("تعذر العثور على بيانات هذا الماتش.", "error");
+                return;
+            }
+            if (!Array.isArray(target.snapshots) || !target.snapshots.length) {
+                showToast("هذا الماتش القديم مسجل بالنتيجة فقط ولا يحتوي على نقلات محفوظة.", "info");
+                return;
+            }
+            stopTimer();
+            stopMatchmaking();
+            state.gameStarted = false;
+            state.gameOver = true;
+            state.moveSnapshots = target.snapshots.map(s => ({
+                board: cloneBoard(s.board),
+                turn: s.turn || "w",
+                lastMove: s.lastMove || null
+            }));
+            state.reviewIndex = state.moveSnapshots.length - 1;
+            const lastSnap = state.moveSnapshots[state.reviewIndex];
+            renderBoard(lastSnap.board, lastSnap.lastMove);
+            updateReviewIndicator();
+            $("result-headline").textContent = `مراجعة ماتش: ${target.playerName} ضد ${target.opponentName || "خصم"}`;
+            $("result-subtext").textContent = `النتيجة: ${target.outcome} (${target.finishKind || ""}) — استخدم أزرار السابق والتالي للتنقل بين النقلات.`;
+            $("result-badge").textContent = target.outcome;
+            $("match-result-card").classList.remove("hidden");
+            $("history-modal").classList.add("hidden");
+            showToast(`🔍 تم فتح مراجعة الماتش (${target.playerName} ضد ${target.opponentName || "خصم"})`, "success");
+        }
+
+        function renderHistoryListByTab() {
+            const box = $("match-history-list");
+            const myAcc = state.accountKey || "";
+            const myDev = "guest_device_" + getDeviceFingerprint();
+
+            const filtered = cachedHistoryMatches.filter(m => {
+                const isMine = (myAcc && m.accountKey === myAcc) || (m.accountKey === myDev) || (!m.accountKey && m.playerName === state.playerName);
+                return activeHistoryTab === "mine" ? isMine : !isMine;
+            });
+
+            if (!filtered.length) {
+                box.innerHTML = activeHistoryTab === "mine"
+                    ? '<div class="text-xs text-stone-400 text-center py-6">لا توجد ماتشات مسجلة باسمك بعد — العب مباراة وستظهر هنا مع إمكانية مراجعتها!</div>'
+                    : '<div class="text-xs text-stone-400 text-center py-6">لا توجد ماتشات لآخرين مسجلة في السجل العام حتى الآن.</div>';
+                return;
+            }
+
+            box.innerHTML = filtered.slice(0, 25).map(m => {
+                const colorCls = m.outcome === "فوز"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
+                    : (m.outcome === "تعادل" ? "bg-amber-500/20 text-amber-300 border-amber-400/30" : "bg-rose-500/20 text-rose-300 border-rose-400/30");
+                const dt = m.createdAt ? new Date(m.createdAt).toLocaleString("ar-EG") : "";
+                const hasReplay = Array.isArray(m.snapshots) && m.snapshots.length > 0;
+                return `
+                    <div class="p-3 rounded-xl bg-[#121613] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <div class="font-black text-white">${m.playerName} <span class="text-stone-400 font-bold">ضد</span> ${m.opponentName || "خصم"}</div>
+                            <div class="text-[11px] text-stone-400">${m.modeLabel || "مباراة"} • ${m.movesCount || 0} نقلة • ${dt}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${hasReplay ? `<button type="button" data-replay-id="${m.id}" class="replay-match-btn bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg transition">▶ مراجعة</button>` : ""}
+                            <span class="font-black px-2.5 py-1 rounded-lg border ${colorCls}">${m.outcome} (${m.finishKind || ""})</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            box.querySelectorAll(".replay-match-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const mid = btn.getAttribute("data-replay-id");
+                    if (mid) replayArchivedMatch(mid);
+                });
+            });
+        }
+
         async function loadPublicMatchHistory() {
             const box = $("match-history-list");
             box.innerHTML = '<div class="text-xs text-stone-400 text-center py-4">جاري تحميل سجل المباريات...</div>';
             try {
                 const res = await fetch(`${FIREBASE_DB_URL}/matchHistory.json`);
                 const data = res.ok ? await res.json() : null;
-                const list = data ? Object.values(data).filter(item => item && item.playerName) : [];
-                if (!list.length) {
-                    box.innerHTML = '<div class="text-xs text-stone-400 text-center py-6">لا توجد مباريات مسجلة في السجل بعد.</div>';
-                    return;
+                const cloudList = data ? Object.values(data).filter(item => item && item.playerName) : [];
+                const localList = getLocalMatchBackup();
+
+                const mergedMap = new Map();
+                for (const item of [...cloudList, ...localList]) {
+                    if (item && item.id) mergedMap.set(item.id, item);
                 }
-                list.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
-                box.innerHTML = list.slice(0, 25).map(m => {
-                    const colorCls = m.outcome === "فوز"
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
-                        : (m.outcome === "تعادل" ? "bg-amber-500/20 text-amber-300 border-amber-400/30" : "bg-rose-500/20 text-rose-300 border-rose-400/30");
-                    const dt = m.createdAt ? new Date(m.createdAt).toLocaleString("ar-EG") : "";
-                    return `
-                        <div class="p-3 rounded-xl bg-[#121613] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div>
-                                <div class="font-black text-white">${m.playerName} <span class="text-stone-400 font-bold">ضد</span> ${m.opponentName || "خصم"}</div>
-                                <div class="text-[11px] text-stone-400">${m.modeLabel || "مباراة"} • ${m.movesCount || 0} نقلة • ${dt}</div>
-                            </div>
-                            <span class="font-black px-2.5 py-1 rounded-lg border ${colorCls}">${m.outcome} (${m.finishKind || ""})</span>
-                        </div>
-                    `;
-                }).join("");
+                cachedHistoryMatches = Array.from(mergedMap.values()).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+                renderHistoryListByTab();
             } catch (_) {
-                box.innerHTML = '<div class="text-xs text-stone-400 text-center py-6">تعذر تحميل السجل حالياً.</div>';
+                cachedHistoryMatches = getLocalMatchBackup().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+                renderHistoryListByTab();
             }
         }
 
@@ -1831,6 +1937,18 @@
             $("open-history-btn").addEventListener("click", () => {
                 $("history-modal").classList.remove("hidden");
                 loadPublicMatchHistory();
+            });
+            $("tab-my-history").addEventListener("click", () => {
+                activeHistoryTab = "mine";
+                $("tab-my-history").className = "py-2 rounded-xl text-xs font-black bg-[#769656] text-white transition";
+                $("tab-all-history").className = "py-2 rounded-xl text-xs font-black text-stone-300 hover:text-white transition";
+                renderHistoryListByTab();
+            });
+            $("tab-all-history").addEventListener("click", () => {
+                activeHistoryTab = "others";
+                $("tab-all-history").className = "py-2 rounded-xl text-xs font-black bg-[#769656] text-white transition";
+                $("tab-my-history").className = "py-2 rounded-xl text-xs font-black text-stone-300 hover:text-white transition";
+                renderHistoryListByTab();
             });
             $("close-history-modal").addEventListener("click", () => $("history-modal").classList.add("hidden"));
 
