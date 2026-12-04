@@ -1223,9 +1223,19 @@
 
                     if (piece && typeof piece === "object" && piece.color && piece.type) {
                         const pieceWrapper = document.createElement("div");
-                        pieceWrapper.className = "w-full h-full flex items-center justify-center pointer-events-none";
-                        pieceWrapper.innerHTML = getPieceSVG(piece.color, piece.type);
-                        cell.appendChild(pieceWrapper);
+                        pieceWrapper.className = "w-full h-full flex items-center justify-center pointer-events-none select-none";
+                        const svgMarkup = getPieceSVG(piece.color, piece.type);
+                        if (svgMarkup) {
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(svgMarkup, "image/svg+xml");
+                            const svgEl = doc.documentElement;
+                            if (svgEl && svgEl.nodeName.toLowerCase() === "svg") {
+                                cell.appendChild(document.importNode(svgEl, true));
+                            } else {
+                                pieceWrapper.innerHTML = svgMarkup;
+                                cell.appendChild(pieceWrapper);
+                            }
+                        }
                     }
 
                     if (!isReviewing) {
@@ -1771,16 +1781,32 @@
 
             const validSnapshots = rawSnapshots
                 .filter(s => s && typeof s === "object" && s.board)
-                .map(s => ({
-                    board: cloneBoard(s.board),
-                    turn: s.turn === "b" ? "b" : "w",
-                    lastMove: (s.lastMove && s.lastMove.from && s.lastMove.to)
-                        ? {
-                            from: { r: Number(s.lastMove.from.r) || 0, c: Number(s.lastMove.from.c) || 0 },
-                            to: { r: Number(s.lastMove.to.r) || 0, c: Number(s.lastMove.to.c) || 0 }
-                        }
-                        : null
-                }));
+                .map(s => {
+                    const rawBoard = Array.isArray(s.board)
+                        ? s.board
+                        : (s.board && typeof s.board === "object" ? Object.values(s.board) : []);
+                    const builtBoard = Array.from({ length: 8 }, (_, rIdx) => {
+                        const rowVal = rawBoard[rIdx];
+                        const rowArr = Array.isArray(rowVal)
+                            ? rowVal
+                            : (rowVal && typeof rowVal === "object" ? Object.values(rowVal) : []);
+                        return Array.from({ length: 8 }, (__, cIdx) => {
+                            const cellVal = rowArr[cIdx];
+                            if (!cellVal || typeof cellVal !== "object" || !cellVal.color || !cellVal.type) return null;
+                            return { color: String(cellVal.color), type: String(cellVal.type) };
+                        });
+                    });
+                    return {
+                        board: builtBoard,
+                        turn: s.turn === "b" ? "b" : "w",
+                        lastMove: (s.lastMove && s.lastMove.from && s.lastMove.to)
+                            ? {
+                                from: { r: Number(s.lastMove.from.r) || 0, c: Number(s.lastMove.from.c) || 0 },
+                                to: { r: Number(s.lastMove.to.r) || 0, c: Number(s.lastMove.to.c) || 0 }
+                            }
+                            : null
+                    };
+                });
 
             if (!validSnapshots.length) {
                 showToast("هذا الماتش مسجل بالنتيجة فقط ولا يحتوي على نقلات مكتملة للمراجعة.", "info");
