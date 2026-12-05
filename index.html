@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mora Chess — شطرنج مورا التنافسي</title>
+    <title>Mora Chess — شطرنج مورا</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
-    <!-- Firebase Auth SDK for Email/Password Verification & Reset -->
+    <!-- Firebase Auth SDK -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
@@ -45,9 +45,7 @@
             async register(email, password) {
                 if (!authInstance) throw new Error("AUTH_UNAVAILABLE");
                 const cred = await createUserWithEmailAndPassword(authInstance, email, password);
-                if (cred.user) {
-                    await sendEmailVerification(cred.user);
-                }
+                if (cred.user) await sendEmailVerification(cred.user);
                 return { uid: cred.user.uid, email: cred.user.email, emailVerified: !!cred.user.emailVerified };
             },
             async signIn(email, password) {
@@ -85,584 +83,702 @@
             font-family: 'Cairo', sans-serif;
             box-sizing: border-box;
         }
-        body {
-            background: radial-gradient(circle at top, #1f2421 0%, #121513 60%, #0b0d0c 100%);
-            color: #f4f4f2;
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #262421;
+            color: #f3f2f0;
             min-height: 100vh;
             overflow-x: hidden;
         }
+
+        .mora-sidenav {
+            background-color: #1f1d1a;
+            border-left: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .nav-item-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #d4d1cb;
+            transition: background-color 0.14s ease, color 0.14s ease;
+            text-align: right;
+        }
+        .nav-item-btn:hover {
+            background-color: #2c2925;
+            color: #ffffff;
+        }
+        .nav-item-btn.active {
+            background-color: #2c2925;
+            color: #81b64c;
+        }
+
+        .mora-setup-panel {
+            background-color: #211f1c;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .mora-dark-input {
+            background-color: #2f2c28;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: #f5f5f4;
+        }
+        .mora-dark-input:focus {
+            outline: none;
+            border-color: #81b64c;
+        }
+
+        .mora-green-cta {
+            background: linear-gradient(180deg, #8cc64a 0%, #6fa234 100%);
+            box-shadow: 0 4px 0 #4d7421;
+            color: #ffffff;
+            transition: transform 0.08s ease, filter 0.12s ease;
+        }
+        .mora-green-cta:hover {
+            filter: brightness(1.05);
+        }
+        .mora-green-cta:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #4d7421;
+        }
+
+        .mora-secondary-btn {
+            background-color: #322f2b;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            color: #ebe9e4;
+            transition: background-color 0.12s ease;
+        }
+        .mora-secondary-btn:hover {
+            background-color: #3d3934;
+        }
+
         .chess-board-grid {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
             grid-template-rows: repeat(8, 1fr);
             width: 100%;
             aspect-ratio: 1 / 1;
-            border-radius: 0.85rem;
+            border-radius: 4px;
             overflow: hidden;
-            border: 4px solid #2b332c;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
             user-select: none;
             -webkit-user-select: none;
         }
 
-        /* سمات الرقعة المختلفة */
-        .theme-classic .sq-light { background-color: #eeeed2; }
-        .theme-classic .sq-dark { background-color: #769656; }
+        .theme-classic .sq-light { background-color: #ebecd0; }
+        .theme-classic .sq-dark { background-color: #779556; }
 
         .theme-neo .sq-light { background-color: #e8edf2; }
         .theme-neo .sq-dark { background-color: #4a6fa5; }
 
-        .theme-wood .sq-light { background-color: #f3d9b1; }
-        .theme-wood .sq-dark { background-color: #8b5a2b; }
+        .theme-wood .sq-light { background-color: #f0d9b5; }
+        .theme-wood .sq-dark { background-color: #b58863; }
 
         .theme-royal .sq-light { background-color: #f3e8ff; }
         .theme-royal .sq-dark { background-color: #6b21a8; }
 
         .sq-selected {
-            box-shadow: inset 0 0 0 4px rgba(246, 246, 105, 0.92);
-            background-color: #bacb44 !important;
+            background-color: #f5f682 !important;
         }
-        .sq-last-move { background-color: rgba(246, 246, 105, 0.55) !important; }
-        .sq-check { background: radial-gradient(circle, rgba(239, 68, 68, 0.92) 15%, rgba(185, 28, 28, 0.78) 85%) !important; }
+        .sq-last-move {
+            background-color: rgba(245, 246, 130, 0.52) !important;
+        }
+        .sq-check {
+            background: radial-gradient(circle, rgba(235, 64, 52, 0.95) 18%, rgba(185, 28, 28, 0.8) 85%) !important;
+        }
         .square-cell {
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: transform 0.08s ease;
+            aspect-ratio: 1 / 1;
         }
-        .square-cell:active { transform: scale(0.97); }
         .legal-dot {
             width: 28%;
             height: 28%;
             border-radius: 9999px;
-            background-color: rgba(25, 35, 20, 0.34);
+            background-color: rgba(20, 28, 16, 0.28);
             pointer-events: none;
         }
         .legal-capture-ring {
             position: absolute;
-            inset: 8%;
+            inset: 7%;
             border-radius: 9999px;
-            border: 4px solid rgba(25, 35, 20, 0.38);
+            border: 5px solid rgba(20, 28, 16, 0.32);
             pointer-events: none;
         }
         .piece-svg {
             display: block;
-            width: 82%;
-            height: 82%;
-            max-width: 82%;
-            max-height: 82%;
+            width: 88%;
+            height: 88%;
+            max-width: 88%;
+            max-height: 88%;
             pointer-events: none;
-            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28));
-            transition: transform 0.12s ease;
+            filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.28));
         }
         .chess-board-grid svg.piece-svg {
-            width: 82%;
-            height: 82%;
+            width: 88%;
+            height: 88%;
         }
-        .square-cell:hover .piece-svg { transform: translateY(-1px) scale(1.03); }
         .coord-label {
             position: absolute;
-            font-size: 0.62rem;
+            font-size: 0.68rem;
             font-weight: 800;
             line-height: 1;
             pointer-events: none;
-            opacity: 0.85;
         }
         .coord-rank { top: 3px; right: 4px; }
         .coord-file { bottom: 3px; left: 4px; }
+
+        .mora-clock {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 900;
+            font-size: 1.35rem;
+            line-height: 1;
+            padding: 8px 14px;
+            border-radius: 5px;
+            min-width: 92px;
+            text-align: center;
+        }
+        .clock-inactive {
+            background-color: #3b3834;
+            color: #a8a29e;
+        }
+        .clock-active {
+            background-color: #ffffff;
+            color: #1c1917;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+
         .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #3c4a3e; border-radius: 9999px; }
-        .custom-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #44403c; border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    
+        .voice-listening-pulse {
+            animation: moraPulse 1.1s infinite;
+            border-color: #f87171 !important;
+            color: #fca5a5 !important;
+        }
+        @keyframes moraPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.45); }
+            50% { box-shadow: 0 0 0 8px rgba(248, 113, 113, 0); }
+        }
+        .sq-peek-highlight {
+            outline: 3px solid #38bdf8;
+            outline-offset: -3px;
+        }
+
+    
+        .board-outcome-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            background: rgba(15, 14, 12, 0.82);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            border-radius: 4px;
+        }
+        .board-outcome-card {
+            width: 100%;
+            max-width: 340px;
+            background: #211f1c;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+        }
+
     </style>
 </head>
-<body class="p-2 sm:p-4 md:p-6">
-
-    <!-- ==================== الشريط العلوي (Header) ==================== -->
-    <header class="max-w-7xl mx-auto bg-[#1a201c]/95 border border-emerald-500/20 rounded-2xl p-3 sm:p-4 mb-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#769656] to-emerald-800 flex items-center justify-center shadow-lg border border-lime-300/30">
-                <i class="fa-solid fa-chess-knight text-white text-xl"></i>
-            </div>
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="text-lg sm:text-xl font-black text-white tracking-tight">Mora Chess <span class="text-[#a3d165]">شطرنج مورا</span></h1>
-                    <span id="verification-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">غير موثق</span>
-                </div>
-                <p class="text-xs text-stone-400">منصة البطولات التنافسية • سلم الـ 5 مراحل • غرف 1 ضد 1 أونلاين</p>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button id="open-history-btn" type="button" class="bg-stone-800 hover:bg-stone-700 text-amber-200 text-xs font-extrabold px-3 py-2.5 rounded-xl border border-amber-400/25 transition flex items-center gap-1.5 shadow">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <span>سجل الماتشات</span>
-            </button>
-
-            <div class="bg-[#121613] border border-emerald-500/25 rounded-xl px-3 py-2 flex items-center gap-2">
-                <i class="fa-solid fa-ticket text-amber-400"></i>
-                <span class="text-xs text-stone-300">التذاكر:</span>
-                <span id="header-tickets" class="font-mono font-black text-base text-amber-300">0</span>
-                <button id="open-deposit-btn" type="button" class="mr-1 bg-[#769656] hover:bg-[#85a862] text-white text-xs font-extrabold px-2.5 py-1 rounded-lg transition shadow">
-                    + شحن
-                </button>
-            </div>
-
-            <div class="bg-[#121613] border border-white/10 rounded-xl px-3 py-2 flex items-center gap-2">
-                <i class="fa-solid fa-crown text-[#a3d165]"></i>
-                <div>
-                    <div id="header-player-name" class="text-xs font-black text-white">زائر مورا</div>
-                    <div id="header-player-rank" class="text-[10px] font-bold text-emerald-300">المستوى 1 • مبتدئ مورا</div>
-                </div>
-            </div>
-
-            <button id="open-auth-btn" type="button" class="bg-emerald-700/80 hover:bg-emerald-600 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl border border-emerald-400/30 transition flex items-center gap-2 shadow">
-                <i class="fa-solid fa-user-shield"></i>
-                <span id="auth-btn-label">تسجيل الدخول / التوثيق</span>
-            </button>
-        </div>
-    </header>
-
-    <div id="toast-banner" class="hidden max-w-7xl mx-auto mb-4 p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-3 shadow-lg">
+<body>
+    <div id="toast-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-xl w-[92%] p-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-3 shadow-2xl">
         <span id="toast-text"></span>
-        <button id="toast-close-btn" type="button" class="text-white/80 hover:text-white px-2 py-1 rounded-lg bg-black/20">إغلاق</button>
+        <button id="toast-close-btn" type="button" class="text-white/80 hover:text-white px-2 py-0.5 rounded bg-black/25">إغلاق</button>
     </div>
 
-    <!-- ==================== المحتوى الرئيسي ==================== -->
-    <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <section class="lg:col-span-3 space-y-4">
-            <div class="bg-[#1a201c]/95 border border-white/10 rounded-2xl p-4 shadow-xl space-y-3">
-                <h2 class="text-sm font-black text-white flex items-center gap-2">
-                    <i class="fa-solid fa-gamepad text-[#a3d165]"></i>
-                    <span>اختر وضع المباراة</span>
-                </h2>
-                <div class="grid grid-cols-1 gap-2">
-                    <button type="button" data-mode="free_match" class="mode-select-btn w-full text-right p-3 rounded-xl border border-[#769656] bg-[#769656]/20 text-white transition flex items-center justify-between">
-                        <div>
-                            <div class="text-xs font-black">⚡ لعب مجاني (خصوم / كمبيوتر محترف)</div>
-                            <div class="text-[11px] text-stone-300">بحث 10 ثواني عن خصم حقيقي أو كمبيوتر محترف</div>
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        <aside class="mora-sidenav w-full lg:w-56 shrink-0 p-3 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+                <div class="flex items-center justify-between px-2 py-1.5 mb-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-[#81b64c] flex items-center justify-center text-white shadow">
+                            <i class="fa-solid fa-chess-knight text-base"></i>
                         </div>
-                        <span class="text-[10px] font-black bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-lg">مجاني</span>
-                    </button>
-
-                    <button type="button" data-mode="ladder" class="mode-select-btn w-full text-right p-3 rounded-xl border border-white/10 bg-[#121613] hover:border-emerald-500/40 text-stone-200 transition flex items-center justify-between">
                         <div>
-                            <div class="text-xs font-black">🏆 سلم البطولة (5 مراحل)</div>
-                            <div class="text-[11px] text-stone-300">الدخول بـ 1 تذكرة • نقاط XP ولوحة الشرف</div>
+                            <div class="text-base font-black text-white leading-tight">Mora<span class="text-[#81b64c]">.com</span></div>
+                            <div class="text-[10px] text-stone-400 font-bold">شطرنج مورا</div>
                         </div>
-                        <span class="text-[10px] font-black bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-lg">1 تذكرة</span>
+                    </div>
+                    <span id="verification-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">غير موثق</span>
+                </div>
+
+                <nav class="space-y-1">
+                    <button id="nav-play-tab" type="button" class="nav-item-btn active">
+                        <i class="fa-solid fa-chess-pawn text-[#81b64c] w-5 text-center"></i>
+                        <span>العب</span>
                     </button>
-
-                    <button type="button" data-mode="online" class="mode-select-btn w-full text-right p-3 rounded-xl border border-white/10 bg-[#121613] hover:border-emerald-500/40 text-stone-200 transition flex items-center justify-between">
-                        <div>
-                            <div class="text-xs font-black">🌐 غرفة 1 ضد 1 أونلاين</div>
-                            <div class="text-[11px] text-stone-400">تحدي مباشر مع صديق + شات لايف</div>
-                        </div>
-                        <span class="text-[10px] font-black bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-lg">P2P</span>
+                    <button id="open-history-btn" type="button" class="nav-item-btn">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-300 w-5 text-center"></i>
+                        <span>سجل الماتشات</span>
                     </button>
-                </div>
-
-                <!-- سمات الرقعة وأشكال القطع -->
-                <div class="pt-2 border-t border-white/10 space-y-2">
-                    <div class="text-xs font-extrabold text-stone-300 flex items-center justify-between">
-                        <span>🎨 سمة الرقعة وأشكال القطع:</span>
-                        <span id="selected-theme-label" class="text-[#a3d165]">كلاسيكي</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" data-theme="classic" class="theme-select-btn py-2 px-2.5 rounded-xl text-xs font-black border border-[#769656] bg-[#769656]/25 text-white transition">🌿 كلاسيكي</button>
-                        <button type="button" data-theme="neo" class="theme-select-btn py-2 px-2.5 rounded-xl text-xs font-black border border-white/10 bg-[#121613] text-stone-300 hover:border-white/30 transition">💠 عصري Neo</button>
-                        <button type="button" data-theme="wood" class="theme-select-btn py-2 px-2.5 rounded-xl text-xs font-black border border-white/10 bg-[#121613] text-stone-300 hover:border-white/30 transition">🪵 خشبي Wood</button>
-                        <button type="button" data-theme="royal" class="theme-select-btn py-2 px-2.5 rounded-xl text-xs font-black border border-white/10 bg-[#121613] text-stone-300 hover:border-white/30 transition">👑 ملكي Royal</button>
-                    </div>
-                </div>
-
-                <!-- اختيار نظام الوقت -->
-                <div class="pt-2 border-t border-white/10 space-y-2">
-                    <div class="text-xs font-extrabold text-stone-300 flex items-center justify-between">
-                        <span>⏱️ نظام الوقت للمباراة:</span>
-                        <span id="selected-time-label" class="text-[#a3d165] font-mono">5 دقائق</span>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" data-time="5m" class="time-select-btn py-2 rounded-xl text-xs font-black border border-[#769656] bg-[#769656]/25 text-white transition">5m</button>
-                        <button type="button" data-time="10m" class="time-select-btn py-2 rounded-xl text-xs font-black border border-white/10 bg-[#121613] text-stone-300 hover:border-white/30 transition">10m</button>
-                        <button type="button" data-time="inf" class="time-select-btn py-2 rounded-xl text-xs font-black border border-white/10 bg-[#121613] text-stone-300 hover:border-white/30 transition">∞ مفتوح</button>
-                    </div>
-                </div>
+                    <button id="nav-ladder-jump" type="button" class="nav-item-btn">
+                        <i class="fa-solid fa-trophy text-amber-400 w-5 text-center"></i>
+                        <span>البطولات (5 مراحل)</span>
+                    </button>
+                    <button id="nav-friend-jump" type="button" class="nav-item-btn">
+                        <i class="fa-solid fa-user-group text-sky-400 w-5 text-center"></i>
+                        <span>اللعب مع صديق</span>
+                    </button>
+                    <button id="open-deposit-btn" type="button" class="nav-item-btn justify-between">
+                        <span class="flex items-center gap-3">
+                            <i class="fa-solid fa-ticket text-amber-400 w-5 text-center"></i>
+                            <span>التذاكر</span>
+                        </span>
+                        <span id="header-tickets" class="font-mono text-xs font-black bg-[#322f2b] text-amber-300 px-2 py-0.5 rounded">0</span>
+                    </button>
+                </nav>
             </div>
 
-            <!-- لوحة البحث عن خصم حقيقي خلال 10 ثواني -->
-            <div id="matchmaking-panel" class="bg-[#1a201c]/95 border border-emerald-500/30 rounded-2xl p-4 shadow-xl space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-radar text-emerald-400"></i>
-                        <span>رادار الخصوم الحقيقيين</span>
-                    </h3>
-                    <span id="matchmaking-countdown" class="font-mono text-xs font-black text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/25">10s</span>
-                </div>
-                <p id="matchmaking-status-text" class="text-[11px] text-stone-300 leading-relaxed">
-                    عند ضغط «ابدأ المباراة الآن» في اللعب المجاني، يبحث النظام عن خصم حقيقي متاح لمدة 10 ثواني؛ وإذا لم يتوفر خصم يتم تحويلك تلقائيًا إلى كمبيوتر محترف.
-                </p>
-            </div>
-
-            <div id="ladder-panel" class="hidden bg-[#1a201c]/95 border border-white/10 rounded-2xl p-4 shadow-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-stairs text-amber-400"></i>
-                        <span>سلم البطولة (5 مراحل)</span>
-                    </h3>
-                    <span id="ladder-progress-badge" class="text-[11px] font-black text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/25">المرحلة 1 / 5</span>
-                </div>
-                <div id="stages-list" class="space-y-2"></div>
-            </div>
-
-            <div id="online-room-panel" class="hidden bg-[#1a201c]/95 border border-sky-500/30 rounded-2xl p-4 shadow-xl space-y-3">
-                <h3 class="text-sm font-black text-white flex items-center gap-2">
-                    <i class="fa-solid fa-wifi text-sky-400"></i>
-                    <span>غرفة تحدي 1 ضد 1 أونلاين</span>
-                </h3>
-                <button id="create-room-btn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white text-xs font-black py-2.5 rounded-xl transition shadow">
-                    إنشاء غرفة جديدة ومشاركة الكود
-                </button>
-                <div id="my-room-box" class="hidden bg-[#121613] border border-sky-400/30 rounded-xl p-2.5 flex items-center justify-between gap-2">
-                    <div>
-                        <div class="text-[10px] text-stone-400">كود غرفتك (أرسله لصديقك):</div>
-                        <div id="my-room-code" class="font-mono font-black text-xs text-sky-300 select-all">---</div>
+            <div class="space-y-2 pt-3 border-t border-white/10">
+                <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-[#2a2723]">
+                    <div class="w-8 h-8 rounded bg-[#3b3732] flex items-center justify-center text-[#81b64c] font-black">
+                        <i class="fa-solid fa-user"></i>
                     </div>
-                    <button id="copy-room-btn" type="button" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold px-2.5 py-1.5 rounded-lg">نسخ</button>
-                </div>
-                <div class="flex gap-2">
-                    <input id="join-room-input" type="text" placeholder="أدخل كود غرفة صديقك..." class="flex-1 bg-[#121613] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" dir="ltr" />
-                    <button id="join-room-btn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3.5 py-2 rounded-xl transition">دخول</button>
-                </div>
-                <div id="online-conn-status" class="text-[11px] font-bold text-stone-400">الحالة: في انتظار إنشاء أو دخول غرفة</div>
-            </div>
-        </section>
-
-        <!-- العمود الأوسط: الرقعة والمؤقتات وأزرار التحكم -->
-        <section class="lg:col-span-6 space-y-3">
-            <div id="lobby-ready-banner" class="bg-gradient-to-r from-[#243322] via-[#2d4029] to-[#243322] border border-[#a3d165]/50 rounded-2xl p-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full bg-amber-400 animate-pulse"></span>
-                    <div>
-                        <div class="text-xs sm:text-sm font-black text-white">في انتظار بدء المباراة — اختر الوضع واضغط ابدأ المباراة الآن</div>
-                        <div class="text-[11px] text-lime-200/80">الوقت متوقف ولن يتم خصم أي تذكرة حتى تضغط بدء المباراة</div>
+                    <div class="min-w-0 flex-1">
+                        <div id="header-player-name" class="text-xs font-black text-white truncate">زائر مورا</div>
+                        <div id="header-player-rank" class="text-[10px] text-stone-400 truncate">المستوى 1 • 0 XP</div>
                     </div>
                 </div>
-                <button id="start-banner-btn" type="button" class="bg-[#769656] hover:bg-[#86a963] text-white text-xs sm:text-sm font-black px-4 py-2.5 rounded-xl shadow-lg border border-lime-200/30 transition flex items-center gap-2">
-                    <i class="fa-solid fa-play"></i>
-                    <span>ابدأ المباراة الآن</span>
+                <button id="open-auth-btn" type="button" class="w-full mora-secondary-btn text-xs font-extrabold py-2 px-3 rounded-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket text-[#81b64c]"></i>
+                    <span id="auth-btn-label">تسجيل الدخول / التوثيق</span>
                 </button>
             </div>
+        </aside>
 
-            <div class="bg-[#1a201c]/95 border border-white/10 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-stone-800 border border-white/15 flex items-center justify-center text-stone-200 font-black">
-                        <i class="fa-solid fa-robot" id="top-player-icon"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div id="top-player-name" class="text-xs sm:text-sm font-black text-white truncate">كمبيوتر مورا المحترف</div>
-                        <div id="captured-by-black" class="flex items-center gap-0.5 h-5 overflow-hidden"></div>
-                    </div>
-                </div>
-                <div id="black-clock" class="font-mono font-black text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-[#121613] border border-white/15 text-stone-300">05:00</div>
-            </div>
-
-            <div class="relative max-w-[540px] mx-auto w-full">
-                <div id="chess-board" class="chess-board-grid theme-classic"></div>
-
-                <!-- نافذة ترقية البيدق -->
-                <div id="promotion-modal" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm rounded-2xl flex items-center justify-center p-4 z-20">
-                    <div class="bg-[#1d241f] border border-[#a3d165]/50 rounded-2xl p-4 text-center space-y-3 shadow-2xl max-w-xs w-full">
-                        <div class="text-sm font-black text-white">اختر قطعة ترقية البيدق:</div>
-                        <div id="promotion-choices" class="grid grid-cols-4 gap-2"></div>
-                    </div>
+        <main class="flex-1 p-3 sm:p-5 flex flex-col lg:flex-row items-start justify-center gap-5 max-w-[1380px] mx-auto w-full">
+            <section class="mora-setup-panel w-full lg:w-[320px] xl:w-[340px] shrink-0 rounded-xl overflow-hidden shadow-2xl flex flex-col">
+                <div class="grid grid-cols-3 border-b border-white/10 bg-[#262420] text-xs font-extrabold">
+                    <button id="setup-tab-new" type="button" class="py-3 text-white border-b-2 border-[#81b64c] bg-[#211f1c] flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-plus text-[#81b64c]"></i>
+                        <span>مباراة جديدة</span>
+                    </button>
+                    <button id="setup-tab-history" type="button" class="py-3 text-stone-400 hover:text-white flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-chess-board"></i>
+                        <span>المباريات</span>
+                    </button>
+                    <button id="setup-tab-leaders" type="button" class="py-3 text-stone-400 hover:text-white flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-users"></i>
+                        <span>المتصدرون</span>
+                    </button>
                 </div>
 
-                <!-- بطاقة نتيجة المباراة ومراجعة المباراة -->
-                <div id="match-result-card" class="hidden mt-3 bg-[#1a201c] border border-amber-400/40 rounded-2xl p-4 shadow-2xl space-y-3">
+                <div id="setup-pane-new" class="p-4 space-y-3">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs text-stone-300 font-bold">
+                            <span>نظام الوقت</span>
+                            <span id="selected-time-label" class="text-[#81b64c] font-mono">10 دقائق</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-time="5m" class="time-select-btn mora-secondary-btn py-2 rounded-lg text-xs font-black">5 دقائق</button>
+                            <button type="button" data-time="10m" class="time-select-btn py-2 rounded-lg text-xs font-black bg-[#3b3833] border border-[#81b64c] text-white">10 دقائق</button>
+                            <button type="button" data-time="inf" class="time-select-btn mora-secondary-btn py-2 rounded-lg text-xs font-black">∞ مفتوح</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs text-stone-300 font-bold">
+                            <span>سمة الرقعة</span>
+                            <span id="selected-theme-label" class="text-stone-400">كلاسيكي</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-theme="classic" class="theme-select-btn py-1.5 rounded-lg text-[11px] font-black bg-[#3b3833] border border-[#81b64c] text-white">كلاسيكي</button>
+                            <button type="button" data-theme="neo" class="theme-select-btn mora-secondary-btn py-1.5 rounded-lg text-[11px] font-black">عصري</button>
+                            <button type="button" data-theme="wood" class="theme-select-btn mora-secondary-btn py-1.5 rounded-lg text-[11px] font-black">خشبي</button>
+                            <button type="button" data-theme="royal" class="theme-select-btn mora-secondary-btn py-1.5 rounded-lg text-[11px] font-black">ملكي</button>
+                        </div>
+                    </div>
+
+                    <button id="start-match-btn" type="button" class="w-full mora-green-cta py-3.5 px-4 rounded-xl text-base font-black flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play text-sm"></i>
+                        <span>بدء المباراة</span>
+                    </button>
+
+                    <div class="space-y-2 pt-1">
+                        <button type="button" data-mode="free_match" class="mode-select-btn w-full mora-secondary-btn py-3 px-4 rounded-xl text-sm font-black flex items-center justify-between border border-[#81b64c]/60">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-sliders text-amber-400"></i>
+                                <span>لعب حر (10 ث بحث / كمبيوتر)</span>
+                            </span>
+                            <span id="matchmaking-countdown" class="font-mono text-xs text-[#81b64c]">10s</span>
+                        </button>
+
+                        <button type="button" data-mode="online" class="mode-select-btn w-full mora-secondary-btn py-3 px-4 rounded-xl text-sm font-black flex items-center justify-between">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-handshake text-sky-400"></i>
+                                <span>اللعب مع صديق (غرفة 1 ضد 1)</span>
+                            </span>
+                            <span class="text-[11px] text-stone-400">P2P</span>
+                        </button>
+
+                        <button type="button" data-mode="ladder" class="mode-select-btn w-full mora-secondary-btn py-3 px-4 rounded-xl text-sm font-black flex items-center justify-between">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-medal text-amber-400"></i>
+                                <span>البطولات (سلم 5 مراحل)</span>
+                            </span>
+                            <span id="ladder-progress-badge" class="text-[11px] text-amber-300">1/5</span>
+                        </button>
+                    </div>
+
+                    <div id="matchmaking-panel" class="bg-[#2a2723] rounded-xl p-3 border border-white/5 text-[11px] text-stone-300 leading-relaxed">
+                        <span id="matchmaking-status-text">اضغط «بدء المباراة» للبحث عن خصم حقيقي لمدة 10 ثواني، أو اللعب ضد كمبيوتر مورا المحترف.</span>
+                    </div>
+
+                    <div id="ladder-panel" class="hidden bg-[#2a2723] rounded-xl p-3 border border-white/5 space-y-2">
+                        <div class="text-xs font-black text-amber-300">مراحل سلم البطولة (1 تذكرة للدخول)</div>
+                        <div id="stages-list" class="space-y-1.5"></div>
+                    </div>
+
+                    <div id="online-room-panel" class="hidden bg-[#2a2723] rounded-xl p-3 border border-sky-500/25 space-y-2.5">
+                        <button id="create-room-btn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white text-xs font-black py-2 rounded-lg transition">
+                            إنشاء غرفة جديدة ومشاركة الكود
+                        </button>
+                        <div id="my-room-box" class="hidden bg-[#1e1c19] border border-sky-400/30 rounded-lg p-2 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-[10px] text-stone-400">كود الغرفة:</div>
+                                <div id="my-room-code" class="font-mono font-black text-xs text-sky-300 truncate select-all">---</div>
+                            </div>
+                            <button id="copy-room-btn" type="button" class="bg-sky-500/20 text-sky-200 text-xs font-bold px-2.5 py-1 rounded">نسخ</button>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input id="join-room-input" type="text" placeholder="كود غرفة صديقك..." dir="ltr" class="flex-1 mora-dark-input rounded-lg px-2.5 py-1.5 text-xs" />
+                            <button id="join-room-btn" type="button" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black px-3 py-1.5 rounded-lg">دخول</button>
+                        </div>
+                        <div id="online-conn-status" class="text-[11px] font-bold text-stone-400">الحالة: في انتظار إنشاء أو دخول غرفة</div>
+                    </div>
+
+                    <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-stone-400">
+                        <div>
+                            <div class="font-black text-stone-200">ساحة مورا المباشرة</div>
+                            <div id="status-text" class="text-[10px] text-[#81b64c] font-bold mt-0.5">في انتظار بدء المباراة</div>
+                        </div>
+                        <div class="text-left font-mono">
+                            <div><span class="font-black text-stone-200">232,254</span> لاعب</div>
+                            <div><span class="font-black text-stone-200">41,003,990</span> مباراة</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="setup-pane-history" class="hidden p-4 space-y-2.5 max-h-[540px] overflow-y-auto custom-scroll">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-white">أحدث المباريات المسجلة</span>
+                        <button id="open-full-history-from-pane" type="button" class="text-[11px] text-[#81b64c] font-bold hover:underline">فتح السجل الكامل</button>
+                    </div>
+                    <div id="quick-history-list" class="space-y-2 text-xs text-stone-400">جاري التحميل...</div>
+                </div>
+
+                <div id="setup-pane-leaders" class="hidden p-4 space-y-2.5 max-h-[540px] overflow-y-auto custom-scroll">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-white">لوحة الشرف (الحسابات الموثقة)</span>
+                        <button id="refresh-lb-btn" type="button" class="text-[11px] text-[#81b64c] font-bold">تحديث</button>
+                    </div>
+                    <div id="leaderboard-list" class="space-y-2 text-xs text-stone-400">جاري تحميل المتصدرين...</div>
+                </div>
+            </section>
+
+            <section class="flex-1 flex flex-col items-center w-full max-w-[580px] space-y-2">
+                <div class="w-full flex items-center justify-between px-1">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded bg-[#383530] flex items-center justify-center text-stone-300 shrink-0">
+                            <i id="top-player-icon" class="fa-solid fa-robot text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div id="top-player-name" class="text-sm font-black text-white truncate">الخصم</div>
+                            <div id="captured-by-black" class="flex items-center gap-0.5 h-4 overflow-hidden"></div>
+                        </div>
+                    </div>
+                    <div id="black-clock" class="mora-clock clock-inactive">10:00</div>
+                </div>
+
+                <div class="relative w-full">
+                    <div id="chess-board" class="chess-board-grid theme-classic"></div>
+
+                    <div id="board-outcome-overlay" class="board-outcome-overlay hidden">
+                        <div id="board-outcome-card" class="board-outcome-card space-y-3">
+                            <div id="board-outcome-icon" class="text-4xl leading-none">🏆</div>
+                            <div id="board-outcome-title" class="text-xl font-black text-white">نتيجة المباراة</div>
+                            <div id="board-outcome-desc" class="text-xs text-stone-300 leading-relaxed">تفاصيل النتيجة</div>
+                            <div class="pt-2 flex flex-col gap-2">
+                                <button id="board-play-again-btn" type="button" class="w-full mora-green-cta py-2.5 px-4 rounded-xl text-xs font-black">
+                                    مباراة جديدة
+                                </button>
+                                <button id="board-review-moves-btn" type="button" class="w-full mora-secondary-btn py-2 px-4 rounded-xl text-xs font-black text-amber-200">
+                                    مراجعة النقلات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="promotion-modal" class="hidden absolute inset-0 bg-black/75 flex items-center justify-center p-4 z-20 rounded">
+                        <div class="bg-[#262420] border border-white/15 rounded-xl p-4 text-center space-y-3 shadow-2xl max-w-xs w-full">
+                            <div class="text-sm font-black text-white">اختر قطعة الترقية:</div>
+                            <div id="promotion-choices" class="grid grid-cols-4 gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full flex items-center justify-between px-1">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded bg-[#383530] flex items-center justify-center text-[#81b64c] shrink-0">
+                            <i class="fa-solid fa-chess-king text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div id="bottom-player-name" class="text-sm font-black text-white truncate">أنت</div>
+                            <div id="captured-by-white" class="flex items-center gap-0.5 h-4 overflow-hidden"></div>
+                        </div>
+                    </div>
+                    <div id="white-clock" class="mora-clock clock-active">10:00</div>
+                </div>
+
+                <div id="active-match-controls" class="hidden w-full flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button id="resign-match-btn" type="button" class="mora-secondary-btn px-3 py-2 rounded-lg text-xs font-black text-rose-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-flag"></i>
+                        <span>انسحاب</span>
+                    </button>
+                    <button id="voice-move-btn" type="button" class="mora-secondary-btn px-3 py-2 rounded-lg text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                        <i id="voice-mic-icon" class="fa-solid fa-microphone"></i>
+                        <span id="voice-btn-label">نقل بالصوت</span>
+                    </button>
+                    <button id="peek-last-move-btn" type="button" class="mora-secondary-btn px-3 py-2 rounded-lg text-xs font-black text-sky-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span id="peek-btn-label">آخر نقلة</span>
+                    </button>
+                    <button id="flip-board-btn" type="button" class="mora-secondary-btn px-3 py-2 rounded-lg text-xs font-black flex items-center gap-1.5">
+                        <i class="fa-solid fa-up-down"></i>
+                        <span>قلب الرقعة</span>
+                    </button>
+                    <button id="toggle-chat-drawer-btn" type="button" class="mora-secondary-btn px-3 py-2 rounded-lg text-xs font-black text-[#81b64c] flex items-center gap-1.5">
+                        <i class="fa-solid fa-comment-dots"></i>
+                        <span>الشات العام</span>
+                    </button>
+                </div>
+
+                <div id="peek-resume-bar" class="hidden w-full bg-sky-950/75 border border-sky-400/40 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div class="text-sky-100 font-bold">
+                        <i class="fa-solid fa-eye text-sky-300 ml-1"></i>
+                        <span id="peek-status-detail">معاينة ما قبل آخر نقلة — الجيم متوقف مؤقتًا حتى تعود</span>
+                    </div>
+                    <button id="resume-from-peek-btn" type="button" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-black px-3 py-1.5 rounded-lg shrink-0">
+                        رجوع للجيم
+                    </button>
+                </div>
+
+                <div id="voice-feedback-bar" class="hidden w-full bg-[#1b1917] border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                    <span id="voice-heard-text" class="text-stone-200 font-bold">قل مثلًا: «إي 2 إلى إي 4» أو «e2 to e4»</span>
+                    <button id="voice-stop-btn" type="button" class="text-rose-300 hover:text-rose-200 font-black px-2 py-0.5 rounded bg-white/5">إيقاف</button>
+                </div>
+                    <button id="resign-match-btn" type="button" class="mora-secondary-btn px-3.5 py-2 rounded-lg text-xs font-black text-rose-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-flag"></i>
+                        <span>انسحاب</span>
+                    </button>
+                    <button id="flip-board-btn" type="button" class="mora-secondary-btn px-3.5 py-2 rounded-lg text-xs font-black flex items-center gap-1.5">
+                        <i class="fa-solid fa-up-down"></i>
+                        <span>قلب الرقعة</span>
+                    </button>
+                    <button id="toggle-chat-drawer-btn" type="button" class="mora-secondary-btn px-3.5 py-2 rounded-lg text-xs font-black text-[#81b64c] flex items-center gap-1.5">
+                        <i class="fa-solid fa-comment-dots"></i>
+                        <span>الشات العام</span>
+                    </button>
+                </div>
+
+                <div id="match-result-card" class="hidden w-full bg-[#211f1c] border border-[#81b64c]/50 rounded-xl p-4 shadow-2xl space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <div id="result-headline" class="text-base font-black text-amber-300">نتيجة المباراة</div>
                             <div id="result-subtext" class="text-xs text-stone-300">تفاصيل النتيجة</div>
                         </div>
-                        <span id="result-badge" class="text-xs font-black px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">انتهت</span>
+                        <span id="result-badge" class="text-xs font-black px-3 py-1 rounded bg-emerald-500/20 text-emerald-300">انتهت</span>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
                         <div class="flex items-center gap-1.5">
-                            <button id="review-prev-btn" type="button" class="bg-stone-800 hover:bg-stone-700 text-white text-xs font-black px-3 py-1.5 rounded-lg border border-white/10">◀ السابق</button>
+                            <button id="review-prev-btn" type="button" class="mora-secondary-btn text-xs font-black px-3 py-1.5 rounded-lg">◀ السابق</button>
                             <span id="review-move-indicator" class="font-mono text-xs text-amber-200 px-2">النقلة 0 / 0</span>
-                            <button id="review-next-btn" type="button" class="bg-stone-800 hover:bg-stone-700 text-white text-xs font-black px-3 py-1.5 rounded-lg border border-white/10">التالي ▶</button>
+                            <button id="review-next-btn" type="button" class="mora-secondary-btn text-xs font-black px-3 py-1.5 rounded-lg">التالي ▶</button>
                         </div>
-                        <button id="review-latest-btn" type="button" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black px-3 py-1.5 rounded-lg">مباراة جديدة</button>
+                        <button id="review-latest-btn" type="button" class="mora-green-cta text-xs font-black px-3.5 py-1.5 rounded-lg">مباراة جديدة</button>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="bg-[#1a201c]/95 border border-white/10 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-[#769656] border border-lime-200/30 flex items-center justify-center text-white font-black">
-                        <i class="fa-solid fa-chess-king"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div id="bottom-player-name" class="text-xs sm:text-sm font-black text-white truncate">أنت (الأبيض)</div>
-                        <div id="captured-by-white" class="flex items-center gap-0.5 h-5 overflow-hidden"></div>
-                    </div>
-                </div>
-                <div id="white-clock" class="font-mono font-black text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-[#121613] border border-white/15 text-white">05:00</div>
-            </div>
-
-            <div class="bg-[#1a201c]/95 border border-white/10 rounded-2xl p-3 space-y-3 shadow-xl">
-                <div id="status-text" class="text-center text-xs sm:text-sm font-black text-[#bef264] bg-[#121613] py-2 px-3 rounded-xl border border-white/10">
-                    في انتظار بدء المباراة — اختر الوضع واضغط ابدأ المباراة الآن
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <button id="start-match-btn" type="button" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black py-2.5 px-3 rounded-xl transition shadow flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-play"></i>
-                        <span>ابدأ المباراة الآن</span>
-                    </button>
-                    <button id="resign-match-btn" type="button" class="bg-rose-900/80 hover:bg-rose-800 text-rose-100 text-xs font-black py-2.5 px-3 rounded-xl border border-rose-500/30 transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-flag"></i>
-                        <span>انسحاب</span>
-                    </button>
-                    <button id="flip-board-btn" type="button" class="bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-black py-2.5 px-3 rounded-xl border border-white/10 transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-up-down"></i>
-                        <span>قلب الرقعة</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- العمود الأيسر: لوحة الشرف + الشات المباشر -->
-        <section class="lg:col-span-3 space-y-4">
-            <div class="bg-[#1a201c]/95 border border-amber-500/25 rounded-2xl p-4 shadow-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-trophy text-amber-400"></i>
-                        <span>لوحة الشرف المباشرة</span>
-                    </h3>
-                    <button id="refresh-lb-btn" type="button" class="text-[11px] text-emerald-300 hover:text-emerald-200 font-bold">
-                        <i class="fa-solid fa-arrows-rotate"></i> تحديث
-                    </button>
-                </div>
-                <p class="text-[11px] text-stone-400">تُعرض فقط الحسابات الموثقة لحماية المنافسة من الحسابات الوهمية.</p>
-                <div id="leaderboard-list" class="space-y-2 max-h-64 overflow-y-auto custom-scroll pr-1">
-                    <div class="text-xs text-stone-400 text-center py-4">جاري تحميل المتصدرين من السحابة...</div>
-                </div>
-            </div>
-
-            <div class="bg-[#1a201c]/95 border border-emerald-500/25 rounded-2xl p-4 shadow-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-earth-americas text-emerald-400"></i>
+            <section id="global-chat-column" class="w-full lg:w-[270px] shrink-0 mora-setup-panel rounded-xl overflow-hidden shadow-xl flex flex-col">
+                <div class="px-3.5 py-2.5 bg-[#262420] border-b border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-earth-americas text-[#81b64c]"></i>
                         <span>الشات العام</span>
-                    </h3>
-                    <button id="refresh-global-chat-btn" type="button" class="text-[11px] text-emerald-300 hover:text-emerald-200 font-bold">
-                        <i class="fa-solid fa-arrows-rotate"></i> تحديث
+                    </span>
+                    <button id="refresh-global-chat-btn" type="button" class="text-[11px] text-stone-400 hover:text-white">
+                        <i class="fa-solid fa-arrows-rotate"></i>
                     </button>
                 </div>
-                <p class="text-[11px] text-stone-400">شات عام جانبي للجميع — أي رسالة تكتبها تظهر لكل اللاعبين.</p>
-                <div id="chat-messages" class="h-48 overflow-y-auto custom-scroll bg-[#121613] border border-white/10 rounded-xl p-2.5 space-y-2 text-xs">
+                <div id="chat-messages" class="h-72 lg:h-[420px] overflow-y-auto custom-scroll p-3 space-y-2 text-xs">
                     <div class="text-stone-400 text-[11px]">جاري تحميل رسائل الشات العام...</div>
                 </div>
-                <form id="chat-form" class="flex gap-2">
-                    <input id="chat-input" type="text" maxlength="240" placeholder="اكتب رسالتك للجميع..." class="flex-1 bg-[#121613] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
-                    <button type="submit" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black px-3.5 py-2 rounded-xl transition">إرسال</button>
+                <form id="chat-form" class="p-2.5 border-t border-white/10 bg-[#262420] flex gap-1.5">
+                    <input id="chat-input" type="text" maxlength="240" placeholder="اكتب رسالة للجميع..." class="flex-1 mora-dark-input rounded-lg px-2.5 py-1.5 text-xs" />
+                    <button type="submit" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black px-3 py-1.5 rounded-lg">إرسال</button>
                 </form>
-            </div>
-        </section>
-    </main>
+            </section>
+        </main>
+    </div>
 
-    <!-- ==================== نافذة سجل الماتشات العام ==================== -->
+    <!-- نافذة سجل الماتشات -->
     <div id="history-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto">
-        <div class="bg-[#1a201c] border border-amber-500/30 rounded-3xl max-w-2xl w-full p-5 space-y-4 shadow-2xl my-auto">
+        <div class="bg-[#211f1c] border border-white/15 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl my-auto">
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
-                    <h3 class="text-base font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i>
-                        <span>سجل المباريات العامة</span>
-                    </h3>
-                    <p class="text-[11px] text-stone-400">أي لاعب يدخل يقدر يطّلع على سجل الماتشات والنتائج.</p>
+                    <h3 class="text-base font-black text-white">سجل المباريات العامة</h3>
+                    <p class="text-[11px] text-stone-400">مراجعة النقلات خطوة بخطوة لأي مباراة محفوظة</p>
                 </div>
                 <button id="close-history-modal" type="button" class="text-stone-400 hover:text-white p-1.5 rounded-lg bg-white/5">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div class="grid grid-cols-2 gap-2 bg-[#121613] p-1.5 rounded-2xl border border-white/10">
-                <button id="tab-my-history" type="button" class="py-2 rounded-xl text-xs font-black bg-[#769656] text-white transition">
-                    <i class="fa-solid fa-user-check ml-1"></i> ماتشاتي ومراجعتها
-                </button>
-                <button id="tab-all-history" type="button" class="py-2 rounded-xl text-xs font-black text-stone-300 hover:text-white transition">
-                    <i class="fa-solid fa-users ml-1"></i> ماتشات الآخرين
-                </button>
+            <div class="grid grid-cols-2 gap-2 bg-[#171513] p-1 rounded-xl">
+                <button id="tab-my-history" type="button" class="py-2 rounded-lg text-xs font-black bg-[#769656] text-white">ماتشاتي ومراجعتها</button>
+                <button id="tab-all-history" type="button" class="py-2 rounded-lg text-xs font-black text-stone-300 hover:text-white">ماتشات الآخرين</button>
             </div>
-
-            <div id="match-history-list" class="space-y-2.5 max-h-96 overflow-y-auto custom-scroll pr-1">
-                <div class="text-xs text-stone-400 text-center py-6">جاري تحميل سجل المباريات...</div>
-            </div>
+            <div id="match-history-list" class="space-y-2 max-h-96 overflow-y-auto custom-scroll"></div>
         </div>
     </div>
 
-    <!-- ==================== نافذة تسجيل الدخول والتوثيق ==================== -->
+    <!-- نافذة تسجيل الدخول -->
     <div id="auth-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto">
-        <div class="bg-[#1a201c] border border-emerald-500/30 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto">
+        <div class="bg-[#211f1c] border border-white/15 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto">
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-[#769656] flex items-center justify-center text-white">
-                        <i class="fa-solid fa-shield-halved"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-black text-white">حساب اللاعب والتوثيق</h3>
-                        <p class="text-[11px] text-stone-400">منع تكرار الحسابات • تسجيل دخول • نسيت كلمة السر</p>
-                    </div>
+                <div>
+                    <h3 class="text-base font-black text-white">حساب اللاعب والتوثيق</h3>
+                    <p class="text-[11px] text-stone-400">تسجيل دخول • توثيق بريد أو رقم • نسيت كلمة السر</p>
                 </div>
                 <button id="close-auth-modal" type="button" class="text-stone-400 hover:text-white p-1.5 rounded-lg bg-white/5">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 bg-[#121613] p-1.5 rounded-2xl border border-white/10">
-                <button id="tab-email-auth" type="button" class="py-2 rounded-xl text-xs font-black bg-[#769656] text-white transition">
-                    <i class="fa-solid fa-envelope ml-1"></i> البريد الإلكتروني (Gmail)
-                </button>
-                <button id="tab-phone-auth" type="button" class="py-2 rounded-xl text-xs font-black text-stone-300 hover:text-white transition">
-                    <i class="fa-solid fa-mobile-screen ml-1"></i> رقم التليفون + OTP
-                </button>
+            <div class="grid grid-cols-2 gap-2 bg-[#171513] p-1 rounded-xl">
+                <button id="tab-email-auth" type="button" class="py-2 rounded-lg text-xs font-black bg-[#769656] text-white">البريد الإلكتروني</button>
+                <button id="tab-phone-auth" type="button" class="py-2 rounded-lg text-xs font-black text-stone-300 hover:text-white">رقم التليفون + OTP</button>
             </div>
 
             <div id="auth-alert" class="hidden p-3 rounded-xl text-xs font-bold border"></div>
 
             <div class="space-y-1">
-                <label class="text-xs font-extrabold text-stone-300">اسم اللاعب في البطولة:</label>
-                <input id="auth-player-name" type="text" placeholder="مثال: سلمي" class="w-full bg-[#121613] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#769656]" />
+                <label class="text-xs font-extrabold text-stone-300">اسم اللاعب:</label>
+                <input id="auth-player-name" type="text" placeholder="مثال: سلمي" class="w-full mora-dark-input rounded-xl px-3.5 py-2.5 text-xs" />
             </div>
 
             <div id="email-auth-section" class="space-y-3">
                 <div class="space-y-1">
-                    <label class="text-xs font-extrabold text-stone-300">البريد الإلكتروني الحقيقي:</label>
-                    <input id="auth-email-input" type="email" placeholder="example@gmail.com" dir="ltr" class="w-full bg-[#121613] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#769656]" />
+                    <label class="text-xs font-extrabold text-stone-300">البريد الإلكتروني:</label>
+                    <input id="auth-email-input" type="email" placeholder="example@gmail.com" dir="ltr" class="w-full mora-dark-input rounded-xl px-3.5 py-2.5 text-xs" />
                 </div>
                 <div class="space-y-1">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-extrabold text-stone-300">كلمة المرور:</label>
-                        <button id="forgot-password-btn" type="button" class="text-[11px] font-extrabold text-amber-300 hover:text-amber-200 underline">
-                            نسيت كلمة السر؟
-                        </button>
+                        <button id="forgot-password-btn" type="button" class="text-[11px] font-extrabold text-amber-300 hover:underline">نسيت كلمة السر؟</button>
                     </div>
-                    <input id="auth-pass-input" type="password" placeholder="6 أحرف أو أرقام على الأقل" dir="ltr" class="w-full bg-[#121613] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#769656]" />
+                    <input id="auth-pass-input" type="password" placeholder="6 أحرف أو أرقام على الأقل" dir="ltr" class="w-full mora-dark-input rounded-xl px-3.5 py-2.5 text-xs" />
                 </div>
-
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="email-register-btn" type="button" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black py-2.5 rounded-xl transition">
-                        إنشاء حساب جديد
-                    </button>
-                    <button id="email-login-btn" type="button" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black py-2.5 rounded-xl transition">
-                        تسجيل الدخول
-                    </button>
+                    <button id="email-register-btn" type="button" class="bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black py-2.5 rounded-xl">إنشاء حساب جديد</button>
+                    <button id="email-login-btn" type="button" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black py-2.5 rounded-xl">تسجيل الدخول</button>
                 </div>
-
-                <div id="email-verify-actions" class="hidden bg-[#121613] border border-amber-400/30 rounded-2xl p-3 space-y-2">
-                    <div class="text-[11px] text-amber-200 font-bold">
-                        📩 تم إرسال رابط التفعيل لبريدك (افحص الوارد أو Spam). بعد الضغط على الرابط اضغط زر التحقق بالأسفل:
-                    </div>
+                <div id="email-verify-actions" class="hidden bg-[#171513] border border-amber-400/30 rounded-xl p-3 space-y-2">
+                    <div class="text-[11px] text-amber-200 font-bold">تم إرسال رابط التفعيل لبريدك. بعد الضغط عليه اضغط تحقق بالأسفل:</div>
                     <div class="grid grid-cols-2 gap-2">
-                        <button id="check-email-verified-btn" type="button" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black py-2 rounded-xl transition">
-                            تحقق من التفعيل الآن
-                        </button>
-                        <button id="resend-email-btn" type="button" class="bg-white/10 hover:bg-white/15 text-white text-xs font-bold py-2 rounded-xl transition">
-                            إعادة إرسال الرابط
-                        </button>
+                        <button id="check-email-verified-btn" type="button" class="bg-amber-500 text-stone-950 text-xs font-black py-2 rounded-lg">تحقق من التفعيل</button>
+                        <button id="resend-email-btn" type="button" class="mora-secondary-btn text-xs font-bold py-2 rounded-lg">إعادة الإرسال</button>
                     </div>
                 </div>
             </div>
 
             <div id="phone-auth-section" class="hidden space-y-3">
                 <div class="space-y-1">
-                    <label class="text-xs font-extrabold text-stone-300">رقم الموبايل (واتساب / SMS):</label>
-                    <input id="auth-phone-input" type="tel" placeholder="010xxxxxxxx" dir="ltr" class="w-full bg-[#121613] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#769656]" />
+                    <label class="text-xs font-extrabold text-stone-300">رقم الموبايل:</label>
+                    <input id="auth-phone-input" type="tel" placeholder="010xxxxxxxx" dir="ltr" class="w-full mora-dark-input rounded-xl px-3.5 py-2.5 text-xs" />
                 </div>
-                <button id="send-phone-otp-btn" type="button" class="w-full bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black py-2.5 rounded-xl transition">
-                    إرسال كود التأكيد (4 أرقام)
-                </button>
-
-                <div id="otp-verify-box" class="hidden bg-[#121613] border border-emerald-400/30 rounded-2xl p-3 space-y-2.5">
+                <button id="send-phone-otp-btn" type="button" class="w-full bg-[#769656] hover:bg-[#85a862] text-white text-xs font-black py-2.5 rounded-xl">إرسال كود التأكيد</button>
+                <div id="otp-verify-box" class="hidden bg-[#171513] border border-emerald-400/30 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between text-[11px]">
-                        <span class="text-stone-300">كود التجربة السريع:</span>
-                        <span id="otp-preview-code" class="font-mono font-black text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-lg">----</span>
+                        <span class="text-stone-300">كود التأكيد:</span>
+                        <span id="otp-preview-code" class="font-mono font-black text-amber-300">----</span>
                     </div>
                     <div class="flex gap-2">
-                        <input id="otp-enter-input" type="text" maxlength="4" placeholder="أدخل الكود" dir="ltr" class="flex-1 bg-[#1a201c] border border-white/15 rounded-xl px-3 py-2 text-center font-mono font-black text-sm text-white" />
-                        <button id="confirm-otp-btn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-4 py-2 rounded-xl">تأكيد</button>
+                        <input id="otp-enter-input" type="text" maxlength="4" placeholder="الكود" dir="ltr" class="flex-1 mora-dark-input rounded-lg px-3 py-1.5 text-center font-mono font-black text-sm" />
+                        <button id="confirm-otp-btn" type="button" class="bg-emerald-600 text-white text-xs font-black px-4 py-1.5 rounded-lg">تأكيد</button>
                     </div>
                 </div>
-            </div>
-
-            <div class="text-[11px] text-stone-400 bg-[#121613] p-2.5 rounded-xl border border-white/5">
-                🛡️ <strong>حماية الحسابات:</strong> إذا كان البريد مسجلاً مسبقًا لا يُسمح بإنشاء حساب جديد عليه؛ استخدم <strong>تسجيل الدخول</strong> أو <strong>نسيت كلمة السر</strong>.
             </div>
         </div>
     </div>
 
-    <!-- ==================== نافذة شحن التذاكر وإدخال الرقم المحوَّل منه ==================== -->
+    <!-- نافذة شحن التذاكر -->
     <div id="deposit-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto">
-        <div class="bg-[#1a201c] border border-amber-500/30 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto">
+        <div class="bg-[#211f1c] border border-white/15 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto">
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
-                        <i class="fa-solid fa-wallet"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-black text-white">شحن تذاكر البطولة</h3>
-                        <p class="text-[11px] text-stone-400">تفعيل فوري بعد مراجعة الإيصال عبر تيليجرام</p>
-                    </div>
+                <div>
+                    <h3 class="text-base font-black text-white">شحن تذاكر البطولة</h3>
+                    <p class="text-[11px] text-stone-400">إرسال الإيصال والرقم المحوَّل منه عبر تيليجرام</p>
                 </div>
                 <button id="close-deposit-modal" type="button" class="text-stone-400 hover:text-white p-1.5 rounded-lg bg-white/5">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="bg-[#121613] border border-amber-400/30 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div class="bg-[#171513] border border-amber-400/30 rounded-xl p-3 flex items-center justify-between gap-2">
                 <div>
-                    <div class="text-[11px] text-stone-400">رقم محفظة التحويل (فودافون كاش / إنستاباي):</div>
-                    <div id="wallet-number-text" class="font-mono font-black text-base text-amber-300 tracking-wider" dir="ltr">01017918392</div>
+                    <div class="text-[11px] text-stone-400">رقم التحويل:</div>
+                    <div id="wallet-number-text" class="font-mono font-black text-base text-amber-300" dir="ltr">01017918392</div>
                 </div>
-                <button id="copy-wallet-btn" type="button" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black px-3 py-2 rounded-xl transition">
-                    نسخ الرقم
+                <button id="copy-wallet-btn" type="button" class="bg-amber-500 text-stone-950 text-xs font-black px-3 py-1.5 rounded-lg">نسخ</button>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-xs font-extrabold text-stone-300">الرقم الذي قمت بالتحويل منه:</label>
+                <input id="sender-wallet-input" type="tel" placeholder="010xxxxxxxx" dir="ltr" class="w-full mora-dark-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-pack-tickets="10" data-pack-price="25 جنيه" class="pack-btn p-2.5 rounded-xl border border-[#769656] bg-[#3b3833] text-center">
+                    <div class="text-xs font-black text-white">10 تذاكر</div>
+                    <div class="text-[11px] text-amber-300 font-bold">25 جنيه</div>
+                </button>
+                <button type="button" data-pack-tickets="25" data-pack-price="50 جنيه" class="pack-btn mora-secondary-btn p-2.5 rounded-xl text-center">
+                    <div class="text-xs font-black text-white">25 تذكرة</div>
+                    <div class="text-[11px] text-amber-300 font-bold">50 جنيه</div>
+                </button>
+                <button type="button" data-pack-tickets="60" data-pack-price="100 جنيه" class="pack-btn mora-secondary-btn p-2.5 rounded-xl text-center">
+                    <div class="text-xs font-black text-white">60 تذكرة</div>
+                    <div class="text-[11px] text-amber-300 font-bold">100 جنيه</div>
                 </button>
             </div>
 
-            <!-- خانة الرقم الذي تم التحويل منه -->
-            <div class="space-y-1.5">
-                <label class="text-xs font-extrabold text-stone-300">الرقم الذي قمت بالتحويل منه:</label>
-                <input id="sender-wallet-input" type="tel" placeholder="مثال: 010xxxxxxxx" dir="ltr" class="w-full bg-[#121613] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400" />
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="text-xs font-extrabold text-stone-300">اختر باقة التذاكر:</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-pack-tickets="10" data-pack-price="25 جنيه" class="pack-btn p-2.5 rounded-xl border border-[#769656] bg-[#769656]/25 text-center transition">
-                        <div class="text-xs font-black text-white">10 تذاكر</div>
-                        <div class="text-[11px] text-amber-300 font-bold">25 جنيه</div>
-                    </button>
-                    <button type="button" data-pack-tickets="25" data-pack-price="50 جنيه" class="pack-btn p-2.5 rounded-xl border border-white/10 bg-[#121613] text-center transition">
-                        <div class="text-xs font-black text-white">25 تذكرة</div>
-                        <div class="text-[11px] text-amber-300 font-bold">50 جنيه</div>
-                    </button>
-                    <button type="button" data-pack-tickets="60" data-pack-price="100 جنيه" class="pack-btn p-2.5 rounded-xl border border-white/10 bg-[#121613] text-center transition">
-                        <div class="text-xs font-black text-white">60 تذكرة</div>
-                        <div class="text-[11px] text-amber-300 font-bold">100 جنيه</div>
-                    </button>
-                </div>
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="text-xs font-extrabold text-stone-300">ارفع صورة إيصال التحويل (Screenshot):</label>
-                <input id="receipt-file-input" type="file" accept="image/*" class="w-full text-xs text-stone-300 bg-[#121613] border border-white/15 rounded-xl p-2 file:ml-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-[#769656] file:text-white" />
+            <div class="space-y-1">
+                <label class="text-xs font-extrabold text-stone-300">صورة إيصال التحويل:</label>
+                <input id="receipt-file-input" type="file" accept="image/*" class="w-full text-xs text-stone-300 mora-dark-input rounded-xl p-2 file:ml-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-[#769656] file:text-white" />
             </div>
 
             <div id="deposit-status-box" class="hidden p-3 rounded-xl text-xs font-bold border"></div>
 
-            <button id="submit-deposit-btn" type="button" class="w-full bg-gradient-to-r from-[#769656] to-emerald-600 hover:opacity-95 text-white text-xs sm:text-sm font-black py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+            <button id="submit-deposit-btn" type="button" class="w-full mora-green-cta py-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2">
                 <i class="fa-brands fa-telegram text-base"></i>
                 <span>إرسال الإيصال للتفعيل الفوري</span>
             </button>
@@ -672,6 +788,16 @@
     <script>
     (function () {
         "use strict";
+
+        const _rawGetById = (id) => document.getElementById(id);
+        function setHidden(id, hidden) {
+            const el = _rawGetById(id);
+            if (el) el.classList.toggle("hidden", !!hidden);
+        }
+        function setText(id, txt) {
+            const el = _rawGetById(id);
+            if (el) el.textContent = txt;
+        }
 
         const FIREBASE_DB_URL = "https://mora-22516-default-rtdb.firebaseio.com";
         const TELEGRAM_BOT_TOKEN = "9241909463:AAFAVNw4sv_TvyucyGOEe3GIgDVSsW9z5F4";
@@ -690,10 +816,10 @@
         ]);
 
         const THEMES = {
-            classic: { label: "كلاسيكي", cls: "theme-classic", wFill: "#f6f6f4", bFill: "#474747", stroke: "#1f1f1f" },
-            neo:     { label: "عصري Neo", cls: "theme-neo", wFill: "#ffffff", bFill: "#2d3b55", stroke: "#111827" },
-            wood:    { label: "خشبي Wood", cls: "theme-wood", wFill: "#fff8eb", bFill: "#5c3a21", stroke: "#26160b" },
-            royal:   { label: "ملكي Royal", cls: "theme-royal", wFill: "#faf5ff", bFill: "#3b1d5e", stroke: "#1e0b36" }
+            classic: { label: "كلاسيكي", cls: "theme-classic" },
+            neo:     { label: "عصري Neo", cls: "theme-neo" },
+            wood:    { label: "خشبي Wood", cls: "theme-wood" },
+            royal:   { label: "ملكي Royal", cls: "theme-royal" }
         };
 
         const TIME_CONTROLS = {
@@ -712,20 +838,29 @@
 
         const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 
+        // طقم قطع Cburnett الكلاسيكي الشهير (مطابق للصورة المرفقة)
+        const CBURNETT_SVGS = {
+            w: {
+                k: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+                q: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+                r: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+                b: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+                n: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#fff"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="#fff"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0z" fill="#000"/><path d="M14.933 15.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z" fill="#000"/></g></svg>`,
+                p: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`
+            },
+            b: {
+                k: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`,
+                q: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></svg>`,
+                r: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
+                b: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g></svg>`,
+                n: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#000"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="#000"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0z" fill="#fff" stroke="#fff"/><path d="M14.933 15.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z" fill="#fff" stroke="#fff"/><path d="M24.55 10.4l-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34-2.37-4.49-5.79-6.64-9.19-7.16l-.51-.1z" fill="#fff" stroke="none"/></g></svg>`,
+                p: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`
+            }
+        };
+
         function getPieceSVG(color, type) {
-            const th = THEMES[state.themeKey] || THEMES.classic;
-            const fill = color === "w" ? th.wFill : th.bFill;
-            const stroke = th.stroke;
-            const accent = color === "w" ? "#cbd5e1" : "#64748b";
-            const svgs = {
-                p: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-                r: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/></g></svg>`,
-                n: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10"/><circle cx="15" cy="15.5" r="1.3" fill="${stroke}"/></g></svg>`,
-                b: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.3"/><path d="M22.5 16v5M20 18.5h5" stroke="${stroke}" stroke-width="2"/></g></svg>`,
-                q: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="${accent}" stroke-width="1.6"/></g></svg>`,
-                k: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" fill="none" stroke="${accent}" stroke-width="1.6"/></g></svg>`
-            };
-            return svgs[type] || "";
+            const set = CBURNETT_SVGS[color === "w" ? "w" : "b"];
+            return (set && set[type]) ? set[type] : "";
         }
 
         const state = {
@@ -826,7 +961,6 @@
             }
         }
 
-        /* ==================== محرك الشطرنج ==================== */
         function createInitialBoard() {
             const b = Array.from({ length: 8 }, () => Array(8).fill(null));
             const backRank = ["r", "n", "b", "q", "k", "b", "n", "r"];
@@ -1077,7 +1211,6 @@
             return bestMove;
         }
 
-        /* ==================== المؤقت والرقعة والمراجعة ==================== */
         function formatClock(sec) {
             if (sec === null || sec === undefined) return "∞";
             const s = Math.max(0, Math.floor(sec));
@@ -1159,7 +1292,7 @@
             state.blackTime = tc.seconds;
             updateClockUI();
             $("status-text").textContent = customBannerText || "في انتظار بدء المباراة — اختر الوضع واضغط ابدأ المباراة الآن";
-            $("lobby-ready-banner").classList.remove("hidden");
+            setHidden("lobby-ready-banner", false);
             $("promotion-modal").classList.add("hidden");
             $("match-result-card").classList.add("hidden");
             renderBoard();
@@ -1169,7 +1302,7 @@
         function beginActiveMatch(statusMsg) {
             state.gameStarted = true;
             state.gameOver = false;
-            $("lobby-ready-banner").classList.add("hidden");
+            setHidden("lobby-ready-banner", true);
             $("match-result-card").classList.add("hidden");
             $("status-text").textContent = statusMsg || "المباراة جارية الآن — دور الأبيض";
             startTimer();
@@ -1519,7 +1652,7 @@
             $("matchmaking-countdown").textContent = `${secondsLeft}s`;
             $("matchmaking-status-text").textContent = "🔍 جاري البحث عن خصم حقيقي متاح لمدة 10 ثواني...";
             $("status-text").textContent = "🔍 جاري البحث عن خصم حقيقي (10 ثواني)...";
-            $("lobby-ready-banner").classList.add("hidden");
+            setHidden("lobby-ready-banner", true);
 
             state.matchmakingInterval = setInterval(() => {
                 secondsLeft -= 1;
@@ -1741,7 +1874,6 @@
             peer.on("error", () => { $("online-conn-status").textContent = "❌ تعذر الوصول للغرفة، تأكد من الكود."; });
         }
 
-        /* ==================== التوثيق ومنع تكرار الحسابات + نسيت كلمة السر ==================== */
         function setAuthAlert(msg, isError = true) {
             const box = $("auth-alert");
             box.textContent = msg;
@@ -2122,7 +2254,7 @@
 
         function bindAllEvents() {
             $("toast-close-btn").addEventListener("click", () => $("toast-banner").classList.add("hidden"));
-            $("start-banner-btn").addEventListener("click", handleStartButtonClick);
+            if ($("start-banner-btn")) $("start-banner-btn").addEventListener("click", handleStartButtonClick);
             $("start-match-btn").addEventListener("click", handleStartButtonClick);
             $("resign-match-btn").addEventListener("click", handleResignClick);
             $("flip-board-btn").addEventListener("click", () => { state.flipped = !state.flipped; renderBoard(); });
@@ -2414,11 +2546,501 @@
             $("refresh-lb-btn").addEventListener("click", refreshLeaderboard);
         }
 
+        function setClockActiveState() {
+            const wEl = _rawGetById("white-clock");
+            const bEl = _rawGetById("black-clock");
+            if (!wEl || !bEl) return;
+            const whiteTurn = state.gameStarted && state.turn === "w";
+            const blackTurn = state.gameStarted && state.turn === "b";
+            wEl.className = `mora-clock ${whiteTurn ? "clock-active" : "clock-inactive"}`;
+            bEl.className = `mora-clock ${blackTurn ? "clock-active" : "clock-inactive"}`;
+        }
+
+        const _origUpdateClockUI = updateClockUI;
+        updateClockUI = function () {
+            _origUpdateClockUI();
+            setClockActiveState();
+        };
+
+        const _origBeginActiveMatch = beginActiveMatch;
+        beginActiveMatch = function (statusMsg) {
+            _origBeginActiveMatch(statusMsg);
+            setHidden("active-match-controls", false);
+            setClockActiveState();
+        };
+
+        const _origEnterIdleReadyState = enterIdleReadyState;
+        enterIdleReadyState = function (customBannerText) {
+            _origEnterIdleReadyState(customBannerText);
+            setHidden("active-match-controls", true);
+            setClockActiveState();
+        };
+
+        function switchSetupTab(tabName) {
+            const panes = {
+                new: _rawGetById("setup-pane-new"),
+                history: _rawGetById("setup-pane-history"),
+                leaders: _rawGetById("setup-pane-leaders")
+            };
+            const btns = {
+                new: _rawGetById("setup-tab-new"),
+                history: _rawGetById("setup-tab-history"),
+                leaders: _rawGetById("setup-tab-leaders")
+            };
+            Object.keys(panes).forEach(k => {
+                if (panes[k]) panes[k].classList.toggle("hidden", k !== tabName);
+                if (btns[k]) {
+                    btns[k].className = k === tabName
+                        ? "py-3 text-white border-b-2 border-[#81b64c] bg-[#211f1c] flex flex-col items-center gap-1"
+                        : "py-3 text-stone-400 hover:text-white flex flex-col items-center gap-1";
+                }
+            });
+            if (tabName === "history") {
+                loadPublicMatchHistory().then(() => {
+                    const qBox = _rawGetById("quick-history-list");
+                    if (!qBox) return;
+                    if (!cachedHistoryMatches.length) {
+                        qBox.innerHTML = '<div class="text-stone-400 text-center py-4">لا توجد مباريات مسجلة بعد.</div>';
+                        return;
+                    }
+                    qBox.innerHTML = cachedHistoryMatches.slice(0, 8).map(m => `
+                        <div class="p-2.5 rounded-lg bg-[#2a2723] flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-black text-white truncate">${escapeHtml(m.playerName)} ضد ${escapeHtml(m.opponentName)}</div>
+                                <div class="text-[10px] text-stone-400">${escapeHtml(m.outcome)} • ${Number(m.movesCount) || 0} نقلة</div>
+                            </div>
+                            <button type="button" data-qreplay="${escapeHtml(m.id)}" class="qreplay-btn bg-[#3b3833] hover:bg-[#4a4640] text-amber-200 text-[10px] font-black px-2.5 py-1 rounded">مراجعة</button>
+                        </div>
+                    `).join("");
+                    qBox.querySelectorAll(".qreplay-btn").forEach(b => {
+                        b.addEventListener("click", () => replayArchivedMatch(b.getAttribute("data-qreplay")));
+                    });
+                });
+            } else if (tabName === "leaders") {
+                refreshLeaderboard();
+            }
+        }
+
+        function bindThemeAndDesignEvents() {
+            if (_rawGetById("setup-tab-new")) _rawGetById("setup-tab-new").addEventListener("click", () => switchSetupTab("new"));
+            if (_rawGetById("setup-tab-history")) _rawGetById("setup-tab-history").addEventListener("click", () => switchSetupTab("history"));
+            if (_rawGetById("setup-tab-leaders")) _rawGetById("setup-tab-leaders").addEventListener("click", () => switchSetupTab("leaders"));
+            if (_rawGetById("open-full-history-from-pane")) {
+                _rawGetById("open-full-history-from-pane").addEventListener("click", () => {
+                    setHidden("history-modal", false);
+                    loadPublicMatchHistory();
+                });
+            }
+            if (_rawGetById("nav-play-tab")) {
+                _rawGetById("nav-play-tab").addEventListener("click", () => {
+                    switchSetupTab("new");
+                    setHidden("match-result-card", true);
+                });
+            }
+            if (_rawGetById("nav-ladder-jump")) {
+                _rawGetById("nav-ladder-jump").addEventListener("click", () => {
+                    switchSetupTab("new");
+                    const btn = document.querySelector('.mode-select-btn[data-mode="ladder"]');
+                    if (btn) btn.click();
+                });
+            }
+            if (_rawGetById("nav-friend-jump")) {
+                _rawGetById("nav-friend-jump").addEventListener("click", () => {
+                    switchSetupTab("new");
+                    const btn = document.querySelector('.mode-select-btn[data-mode="online"]');
+                    if (btn) btn.click();
+                });
+            }
+            if (_rawGetById("toggle-chat-drawer-btn")) {
+                _rawGetById("toggle-chat-drawer-btn").addEventListener("click", () => {
+                    const chatCol = _rawGetById("global-chat-column");
+                    if (chatCol) chatCol.classList.toggle("hidden");
+                });
+            }
+
+            state.timeControlKey = "10m";
+            state.whiteTime = 600;
+            state.blackTime = 600;
+            setText("selected-time-label", "10 دقائق");
+            updateClockUI();
+        }
+
+        
+        // صوت نقرة خفيف ومريح (Web Audio API)
+        let moraAudioCtx = null;
+        function playSubtleTapSound(kind = "tap") {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!moraAudioCtx) moraAudioCtx = new AudioCtx();
+                if (moraAudioCtx.state === "suspended") {
+                    moraAudioCtx.resume().catch(() => {});
+                }
+                const now = moraAudioCtx.currentTime;
+                const osc = moraAudioCtx.createOscillator();
+                const gain = moraAudioCtx.createGain();
+
+                if (kind === "capture") {
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(145, now + 0.055);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                } else {
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                }
+
+                osc.connect(gain);
+                gain.connect(moraAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.065);
+            } catch (_) {}
+        }
+
+        // معاينة آخر نقلة والعودة للجيم
+        let isPeekingLastMove = false;
+        let savedPauseByPeek = false;
+
+        function enterPeekLastMove() {
+            if (state.moveSnapshots.length < 2) {
+                showToast("لا توجد نقلة سابقة لعرضها بعد — العب أول نقلة أولاً.", "info");
+                return;
+            }
+            if (!isPeekingLastMove) {
+                isPeekingLastMove = true;
+                savedPauseByPeek = state.gameStarted && !state.gameOver;
+                if (savedPauseByPeek) {
+                    stopTimer();
+                    state.gameStarted = false;
+                }
+            }
+            const prevSnap = state.moveSnapshots[state.moveSnapshots.length - 2];
+            const lastMv = state.lastMove;
+            renderBoard(prevSnap.board, prevSnap.lastMove);
+
+            // إبراز خانة البداية والوصول لآخر نقلة
+            if (lastMv && lastMv.from && lastMv.to) {
+                const boardEl = $("chess-board");
+                if (boardEl && boardEl.children.length === 64) {
+                    for (let rowIdx = 0; rowIdx < 8; rowIdx++) {
+                        for (let colIdx = 0; colIdx < 8; colIdx++) {
+                            const r = state.flipped ? 7 - rowIdx : rowIdx;
+                            const c = state.flipped ? 7 - colIdx : colIdx;
+                            const cellIdx = rowIdx * 8 + colIdx;
+                            if ((r === lastMv.from.r && c === lastMv.from.c) || (r === lastMv.to.r && c === lastMv.to.c)) {
+                                boardEl.children[cellIdx].classList.add("sq-peek-highlight");
+                            }
+                        }
+                    }
+                }
+            }
+
+            const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+            const moveDesc = lastMv
+                ? `${files[lastMv.from.c]}${8 - lastMv.from.r} ← ${files[lastMv.to.c]}${8 - lastMv.to.r}`
+                : "آخر نقلة";
+            setText("peek-status-detail", `معاينة ما قبل آخر نقلة (${moveDesc}) — اضغط «رجوع للجيم» للمتابعة`);
+            setHidden("peek-resume-bar", false);
+            setText("peek-btn-label", "رجوع للجيم");
+            playSubtleTapSound("tap");
+        }
+
+        function resumeFromPeek() {
+            if (!isPeekingLastMove) return;
+            isPeekingLastMove = false;
+            setHidden("peek-resume-bar", true);
+            setText("peek-btn-label", "آخر نقلة");
+            renderBoard();
+            if (savedPauseByPeek && !state.gameOver) {
+                state.gameStarted = true;
+                startTimer();
+            }
+            savedPauseByPeek = false;
+            playSubtleTapSound("tap");
+        }
+
+        // التعرف الصوتي على النقلة (Voice Move)
+        let moraSpeechRec = null;
+        let isListeningVoice = false;
+
+        function parseSquaresFromSpokenText(rawText) {
+            const cleaned = String(rawText || "")
+                .toLowerCase()
+                .replace(/إي|اي|إى|اى|أي|أى/g, "e")
+                .replace(/بي|بى/g, "b")
+                .replace(/سي|سى/g, "c")
+                .replace(/دي|دى/g, "d")
+                .replace(/إف|اف|إيف|ايف/g, "f")
+                .replace(/جي|جى/g, "g")
+                .replace(/إتش|اتش|إش|اش/g, "h")
+                .replace(/إيه|ايه|آي|اي/g, "a")
+                .replace(/واحد/g, "1")
+                .replace(/اتنين|اثنين|تنين/g, "2")
+                .replace(/تلاتة|تلاته|ثلاثة|ثلاثه/g, "3")
+                .replace(/أربعة|اربعة|اربعه/g, "4")
+                .replace(/خمسة|خمسه/g, "5")
+                .replace(/ستة|سته/g, "6")
+                .replace(/سبعة|سبعه/g, "7")
+                .replace(/تمانية|تمانيه|ثمانية|ثمانيه/g, "8")
+                .replace(/[^a-h1-8]/g, " ");
+
+            const matches = cleaned.match(/ ([a-h])\s*([1-8]) /g) || [];
+            const coords = [];
+            for (const m of matches) {
+                const pair = m.replace(/\s+/g, "");
+                const fileChar = pair[0];
+                const rankChar = pair[1];
+                const c = "abcdefgh".indexOf(fileChar);
+                const r = 8 - Number(rankChar);
+                if (inBounds(r, c)) coords.push({ r, c });
+            }
+            return coords;
+        }
+
+        function applySpokenMove(transcript) {
+            setHidden("voice-feedback-bar", false);
+            setText("voice-heard-text", `سمعت: «${transcript}»`);
+
+            if (isPeekingLastMove) {
+                showToast("أنت في وضع معاينة آخر نقلة — اضغط «رجوع للجيم» أولاً.", "info");
+                return;
+            }
+            if (!state.gameStarted || state.gameOver || state.aiThinking || state.pendingPromotion) {
+                showToast("ابدأ المباراة أولاً أو انتظر دورك للعب بالصوت.", "info");
+                return;
+            }
+            if (state.mode === "online" && state.turn !== state.myColor) {
+                showToast("انتظر دورك في المباراة الأونلاين.", "info");
+                return;
+            }
+            if (state.mode !== "online" && state.turn !== "w") {
+                showToast("انتظر دور الأبيض للعب بالصوت.", "info");
+                return;
+            }
+
+            const coords = parseSquaresFromSpokenText(transcript);
+            const allMoves = getAllLegalMoves(state.board, state.turn, state.castling, state.enPassant);
+
+            let matched = null;
+            if (coords.length >= 2) {
+                const [fromPt, toPt] = coords;
+                matched = allMoves.find(m =>
+                    m.from.r === fromPt.r && m.from.c === fromPt.c &&
+                    m.to.r === toPt.r && m.to.c === toPt.c
+                );
+            } else if (coords.length === 1) {
+                const [targetPt] = coords;
+                const candidates = allMoves.filter(m => m.to.r === targetPt.r && m.to.c === targetPt.c);
+                if (candidates.length === 1) matched = candidates[0];
+            }
+
+            if (!matched) {
+                showToast(`لم أتمكن من مطابقة «${transcript}» مع نقلة قانونية — جرّب نطق الخانتين مثل: e2 to e4`, "error");
+                return;
+            }
+
+            if (matched.promotion) {
+                state.pendingPromotion = matched;
+                openPromotionModal(state.turn);
+                return;
+            }
+            executeMove(matched, "q", true);
+        }
+
+        function stopVoiceRecognition() {
+            isListeningVoice = false;
+            const btn = $("voice-move-btn");
+            if (btn) btn.classList.remove("voice-listening-pulse");
+            setText("voice-btn-label", "نقل بالصوت");
+            if (moraSpeechRec) {
+                try { moraSpeechRec.stop(); } catch (_) {}
+            }
+        }
+
+        function toggleVoiceMove() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                showToast("متصفحك لا يدعم التعرف على الصوت مباشرة؛ جرّب متصفح Chrome أو Edge.", "error");
+                return;
+            }
+            if (isListeningVoice) {
+                stopVoiceRecognition();
+                return;
+            }
+            stopVoiceRecognition();
+            const rec = new SpeechRec();
+            moraSpeechRec = rec;
+            rec.lang = "ar-EG";
+            rec.interimResults = false;
+            rec.maxAlternatives = 3;
+
+            isListeningVoice = true;
+            const btn = $("voice-move-btn");
+            if (btn) btn.classList.add("voice-listening-pulse");
+            setText("voice-btn-label", "جاري الاستماع...");
+            setHidden("voice-feedback-bar", false);
+            setText("voice-heard-text", "🎙️ اتكلم الآن وانطق النقلة (مثال: e2 to e4 أو إي 2 إلى إي 4)...");
+            playSubtleTapSound("tap");
+
+            rec.onresult = (ev) => {
+                const resList = ev.results && ev.results[0];
+                if (!resList || !resList.length) return;
+                let executed = false;
+                for (let i = 0; i < resList.length; i++) {
+                    const phrase = resList[i].transcript || "";
+                    const coords = parseSquaresFromSpokenText(phrase);
+                    const legal = getAllLegalMoves(state.board, state.turn, state.castling, state.enPassant);
+                    const hasMatch = coords.length >= 2
+                        ? legal.some(m => m.from.r === coords[0].r && m.from.c === coords[0].c && m.to.r === coords[1].r && m.to.c === coords[1].c)
+                        : (coords.length === 1 && legal.filter(m => m.to.r === coords[0].r && m.to.c === coords[0].c).length === 1);
+                    if (hasMatch) {
+                        applySpokenMove(phrase);
+                        executed = true;
+                        break;
+                    }
+                }
+                if (!executed) {
+                    applySpokenMove(resList[0].transcript || "");
+                }
+            };
+
+            rec.onerror = () => {
+                setText("voice-heard-text", "لم يتم التقاط صوت واضح — اضغط «نقل بالصوت» وحاول مرة أخرى.");
+                stopVoiceRecognition();
+            };
+
+            rec.onend = () => {
+                stopVoiceRecognition();
+            };
+
+            try {
+                rec.start();
+            } catch (_) {
+                stopVoiceRecognition();
+            }
+        }
+
+        
+        // ربط صوت النقرة البسيط وزر آخر نقلة وزر النقل بالصوت
+        document.addEventListener("click", (e) => {
+            if (!e.target) return;
+            if (e.target.closest("#chess-board .square-cell")) {
+                playSubtleTapSound("tap");
+            } else if (e.target.closest("button")) {
+                playSubtleTapSound("tap");
+            }
+        }, true);
+
+        if ($("peek-last-move-btn")) {
+            $("peek-last-move-btn").addEventListener("click", () => {
+                if (isPeekingLastMove) resumeFromPeek();
+                else enterPeekLastMove();
+            });
+        }
+        if ($("resume-from-peek-btn")) {
+            $("resume-from-peek-btn").addEventListener("click", resumeFromPeek);
+        }
+        if ($("voice-move-btn")) {
+            $("voice-move-btn").addEventListener("click", toggleVoiceMove);
+        }
+        if ($("voice-stop-btn")) {
+            $("voice-stop-btn").addEventListener("click", () => {
+                stopVoiceRecognition();
+                setHidden("voice-feedback-bar", true);
+            });
+        }
+
+        const _origEnterIdleForPeek = enterIdleReadyState;
+        enterIdleReadyState = function (customBannerText) {
+            isPeekingLastMove = false;
+            savedPauseByPeek = false;
+            setHidden("peek-resume-bar", true);
+            setText("peek-btn-label", "آخر نقلة");
+            stopVoiceRecognition();
+            setHidden("voice-feedback-bar", true);
+            _origEnterIdleForPeek(customBannerText);
+        };
+
+        
+        function showInBoardOutcome(winner, reasonText, finishKind) {
+            const overlay = $("board-outcome-overlay");
+            const card = $("board-outcome-card");
+            const iconEl = $("board-outcome-icon");
+            const titleEl = $("board-outcome-title");
+            const descEl = $("board-outcome-desc");
+            if (!overlay || !card || !iconEl || !titleEl || !descEl) return;
+
+            const playerWon = (state.mode === "online" && winner === state.myColor) || (state.mode !== "online" && winner === "w");
+
+            if (winner === "draw") {
+                iconEl.textContent = "🤝";
+                titleEl.textContent = "تعادل";
+                titleEl.className = "text-xl font-black text-amber-300";
+                descEl.textContent = reasonText || "انتهت المباراة بالتعادل.";
+                card.style.borderColor = "rgba(251, 191, 36, 0.45)";
+            } else if (playerWon) {
+                iconEl.textContent = "🏆";
+                titleEl.textContent = finishKind === "كش مات" ? "كش مات — كسبت!" : "كسبت المباراة!";
+                titleEl.className = "text-xl font-black text-emerald-300";
+                descEl.textContent = reasonText || "مبروك الفوز في المباراة.";
+                card.style.borderColor = "rgba(52, 211, 153, 0.45)";
+            } else {
+                iconEl.textContent = "😔";
+                titleEl.textContent = "خسرت المباراة";
+                titleEl.className = "text-xl font-black text-rose-300";
+                descEl.textContent = reasonText || "حظ أوفر في المباراة القادمة.";
+                card.style.borderColor = "rgba(248, 113, 113, 0.45)";
+            }
+
+            overlay.classList.remove("hidden");
+        }
+
+        function hideInBoardOutcome() {
+            const overlay = $("board-outcome-overlay");
+            if (overlay) overlay.classList.add("hidden");
+        }
+
+        
+        const _origOpenResultAndReviewCard = openResultAndReviewCard;
+        openResultAndReviewCard = function (winner, reasonText, finishKind) {
+            _origOpenResultAndReviewCard(winner, reasonText, finishKind);
+            showInBoardOutcome(winner, reasonText, finishKind);
+        };
+
+        const _origEnterIdleForBoardOverlay = enterIdleReadyState;
+        enterIdleReadyState = function (customBannerText) {
+            hideInBoardOutcome();
+            _origEnterIdleForBoardOverlay(customBannerText);
+        };
+
+        if ($("board-play-again-btn")) {
+            $("board-play-again-btn").addEventListener("click", () => {
+                hideInBoardOutcome();
+                enterIdleReadyState("جاهز لمباراة جديدة — اضغط «ابدأ المباراة الآن»");
+            });
+        }
+
+        if ($("board-review-moves-btn")) {
+            $("board-review-moves-btn").addEventListener("click", () => {
+                hideInBoardOutcome();
+                if (state.moveSnapshots.length > 0) {
+                    renderReviewStep(state.moveSnapshots.length - 1);
+                }
+            });
+        }
+
         window.addEventListener("load", async () => {
             try {
+                state.board = createInitialBoard();
+                renderBoard();
                 bindAllEvents();
+                bindThemeAndDesignEvents();
                 renderLadderStages();
-                enterIdleReadyState("في انتظار بدء المباراة — اختر الوضع واضغط ابدأ المباراة الآن");
+                enterIdleReadyState("في انتظار بدء المباراة — اضغط بدء المباراة");
 
                 try {
                     const savedRaw = localStorage.getItem(SESSION_KEY);
